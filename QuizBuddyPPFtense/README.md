@@ -2,11 +2,9 @@
 
 A vanilla JavaScript (ES Modules) tense recognition game for English learners. Practice past, present, and future tense forms across three difficulty levels.
 
-**Live Demo:** not currently deployed. The previous Vercel URL
-(`https://quiz-buddy-pp-ftense.vercel.app/`) returns `404 NOT_FOUND` on every
-path; see [`docs/audit/SURGICAL-AUDIT-2026-10-21.md`](../docs/audit/SURGICAL-AUDIT-2026-10-21.md)
-for the deployment finding and the `vercel.json` required to publish the
-`QuizBuddyPPFtense/` subdirectory. Run it locally with the Quick Start below.
+**Live Demo:** **https://quiz-buddy-pp-ftense.vercel.app** — deployed and
+returning `200 OK` (root `vercel.json` publishes the `QuizBuddyPPFtense/`
+subdirectory). Run it locally with the Quick Start below.
 
 ---
 
@@ -26,6 +24,14 @@ for the deployment finding and the `vercel.json` required to publish the
 | **Responsive**       | Stacks answer buttons vertically on mobile (< 540px)                                                          |
 | **Offline PWA**      | Installable manifest + service worker, procedurally generated app icons                                       |
 | **Zero Build**       | Pure ES modules — deploy static files anywhere                                                                |
+
+---
+
+## Screenshots
+
+![QuizBuddy welcome card](../docs/screenshots/quizbuddy-home.png)
+
+_Welcome card, captured from the live site before the support link was added. The support link is the small line directly under "Credit: Teacher Evan"._
 
 ---
 
@@ -179,6 +185,15 @@ No build step required.
   loading and disabled.
 
 ---
+
+## Support this project
+
+QuizBuddy is free for every classroom. If it helps your learners, you can
+support development through the shared hub:
+
+- **All options (card / EFT / more):** [shape-keeper.vercel.app/donate.html?game=quizbuddy](https://shape-keeper.vercel.app/donate.html?game=quizbuddy)
+- **Ko-fi:** [ko-fi.com/et890601](https://ko-fi.com/et890601)
+- **Wise:** [wise.com/pay/me/ewaldtb](https://wise.com/pay/me/ewaldtb)
 
 ## License
 
