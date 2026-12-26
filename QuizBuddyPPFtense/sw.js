@@ -1,4 +1,6 @@
-const CACHE_NAME = 'quizbuddy-cache-v3';
+// Cache-first PWA shell: bump this name whenever any precached asset changes
+// (js/sw.test.js fails until the version+digest match the asset bytes).
+const CACHE_NAME = 'quizbuddy-cache-v4-b70dc23d';
 const STATIC_ASSETS = [
   './',
   './index.html',
