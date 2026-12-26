@@ -50,6 +50,13 @@ jobs:
       - name: Test
         run: npm test
 
+      # Real browser pass: jsdom cannot see CSS layout, tap-target size or the
+      # service-worker cache, so headless Chrome (preinstalled on ubuntu-latest)
+      # runs the same checks as `npm run smoke` locally — layout, both new
+      # modes, 44 px targets, card-height stability and the CACHE_NAME match.
+      - name: Browser smoke test
+        run: npm run smoke
+
       # Dev-dependency advisories. `npm audit` exits non-zero on any finding
       # at or above --audit-level; bump the floor deliberately, never silently.
       - name: Dependency audit

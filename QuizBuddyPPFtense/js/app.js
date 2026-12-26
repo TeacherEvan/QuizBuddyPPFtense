@@ -30,6 +30,15 @@ const LEVEL_LABELS = {
   advance: 'Advance'
 };
 
+// `usage` marks Which Word items that test word choice (their/there, its/it's)
+// rather than a tense; the badge says so instead of inventing a tense name.
+const CATEGORY_BADGES = {
+  present: 'PRESENT TENSE',
+  past: 'PAST TENSE',
+  future: 'FUTURE TENSE',
+  usage: 'WORD CHOICE'
+};
+
 const SECRET_CODES = ['tense', '88mph'];
 const ADVANCE_DELAY_MS = 1100;
 const STREAK_TIER_GOLD = 10;
@@ -253,12 +262,16 @@ const clearFeedbackState = () => {
   const replayBtn = document.getElementById('replay-btn');
   const explContainer = document.getElementById('explanation-container');
   const explText = document.getElementById('explanation-text');
+  const fixedSentenceEl = document.getElementById('fixed-sentence');
 
   gameCard?.classList.remove('game--correct', 'game--incorrect');
   feedbackEl?.classList.remove('feedback--success', 'feedback--error');
   explContainer?.classList.add('panel--hidden');
   // Drop the previous insight so the reserved slot never shows stale text.
   explText?.replaceChildren();
+  // The corrected sentence only exists for Spot the Mistake questions.
+  fixedSentenceEl?.replaceChildren();
+  if (fixedSentenceEl) fixedSentenceEl.hidden = true;
   replayBtn?.classList.add('panel--hidden');
   document.querySelectorAll('[data-option]').forEach((button) => {
     button.classList.remove('btn--is-correct', 'btn--is-wrong', 'btn--is-locked');
@@ -408,8 +421,7 @@ const renderQuestion = () => {
   }
 
   if (tenseBadge) {
-    const cat = question.tenseCategory ? question.tenseCategory.toUpperCase() : 'TENSE';
-    tenseBadge.textContent = `${cat} TENSE`;
+    tenseBadge.textContent = CATEGORY_BADGES[question.tenseCategory] || 'TENSE';
   }
   if (keyboardHint) {
     keyboardHint.textContent =
@@ -615,6 +627,12 @@ const handleSpotAnswer = (wordIndex) => {
     explContainer.classList.remove('panel--hidden');
     explText.textContent = `💡 Fix: “${question.wrongWord}” → “${question.correction}”. ${question.explanation}`;
   }
+  // Show the whole corrected sentence, not just the swapped word.
+  const fixedSentenceEl = document.getElementById('fixed-sentence');
+  if (fixedSentenceEl && question.fixedSentence) {
+    fixedSentenceEl.textContent = `✅ ${question.fixedSentence}`;
+    fixedSentenceEl.hidden = false;
+  }
 
   const isCorrect = wordIndex === wrongIndex;
   wordButtons.forEach((button, index) => {
@@ -652,52 +670,43 @@ const startSpeedRunLoop = () => {
   }, 1000);
 };
 
-const setupEvents = () => {
-  eventsControllers.forEach((controller) => controller.abort());
-  eventsControllers.clear();
-  stopSpeedRunTimer();
-  const Controller = (typeof window !== 'undefined' && window.AbortController) || AbortController;
-  eventsController = new Controller();
-  eventsControllers.add(eventsController);
-  const { signal } = eventsController;
-  keyBuffer = '';
-  footerClicks = 0;
+/* --------------------------------------------------------------------------
+   Event wiring. `setupEvents()` is a composition root only; each helper owns
+   one control group and shares the run's AbortSignal so teardown stays a
+   single abort. Never query DOM nodes at module scope — every lookup happens
+   inside the helper, after the document exists.
+   -------------------------------------------------------------------------- */
 
-  const welcomeModal = document.getElementById('welcome-modal');
-  const startBtn = document.getElementById('start-btn');
-  const levelSelect = document.getElementById('level-select');
-  const levelButtons = Array.from(document.querySelectorAll('[data-level]'));
-  const speedrunBtn = document.getElementById('speedrun-btn');
-  const reviewMistakesBtn = document.getElementById('review-mistakes-btn');
-  const chipButtons = Array.from(document.querySelectorAll('[data-category]'));
-  const modeButtons = Array.from(document.querySelectorAll('[data-game-mode]'));
-  const spotWords = document.getElementById('spot-words');
-  const soundToggleBtn = document.getElementById('sound-toggle-btn');
-  const contrastToggleBtn = document.getElementById('contrast-toggle-btn');
-  const audioThemeBtn = document.getElementById('audio-theme-btn');
-  const answerButtons = Array.from(document.querySelectorAll('[data-option]'));
-  const changeLevelBtn = document.getElementById('change-level-btn');
-  const resetScoresBtn = document.getElementById('reset-scores-btn');
-  const replayBtn = document.getElementById('replay-btn');
-  const feedbackEl = document.getElementById('feedback');
-  const footer = document.querySelector('.modal__footer');
+const byId = (id) => document.getElementById(id);
 
-  startBtn?.addEventListener(
+const on = (target, type, handler, signal) => {
+  target?.addEventListener(type, handler, { signal });
+};
+
+const firstLevelButton = () => document.querySelector('[data-level]');
+
+const wireWelcome = ({ signal }) => {
+  const welcomeModal = byId('welcome-modal');
+  on(
+    byId('start-btn'),
     'click',
     () => {
       playSound('click');
       welcomeModal?.classList.remove('modal--visible');
       welcomeModal?.setAttribute('inert', '');
       welcomeModal?.setAttribute('aria-hidden', 'true');
-      levelSelect?.classList.remove('panel--hidden');
+      byId('level-select')?.classList.remove('panel--hidden');
       updateLeaderboardStats();
-      levelButtons[0]?.focus();
+      firstLevelButton()?.focus();
     },
-    { signal }
+    signal
   );
+};
 
-  levelButtons.forEach((button) => {
-    button.addEventListener(
+const wireLevelSelect = ({ signal }) => {
+  document.querySelectorAll('[data-level]').forEach((button) => {
+    on(
+      button,
       'click',
       () => {
         playSound('click');
@@ -706,58 +715,71 @@ const setupEvents = () => {
         buildActiveQuestions(level);
         showGame();
       },
-      { signal }
+      signal
     );
   });
+};
 
-  chipButtons.forEach((chip) => {
-    chip.addEventListener(
+/** Tense Focus chips + game-mode chips both live on the level select. */
+const wireFilterChips = ({ signal }) => {
+  document.querySelectorAll('[data-category]').forEach((chip) => {
+    on(
+      chip,
       'click',
       () => {
         playSound('click');
-        const cat = chip.dataset.category;
-        setCategoryFilter(cat);
-        chipButtons.forEach((c) => c.classList.remove('btn--chip-active'));
-        chip.classList.add('btn--chip-active');
+        setCategoryFilter(chip.dataset.category);
+        updateLeaderboardStats();
       },
-      { signal }
+      signal
     );
   });
 
-  modeButtons.forEach((chip) => {
-    chip.addEventListener(
+  document.querySelectorAll('[data-game-mode]').forEach((chip) => {
+    on(
+      chip,
       'click',
       () => {
         playSound('click');
         setGameMode(chip.dataset.gameMode);
         updateLeaderboardStats();
       },
-      { signal }
+      signal
     );
   });
+};
 
+const wireWordGrid = ({ signal }) => {
+  const spotWords = byId('spot-words');
   // Word buttons are rebuilt on every Spot question, so answers are
   // delegated from the stable grid container instead of bound per button.
-  spotWords?.addEventListener(
+  on(
+    spotWords,
     'click',
     (event) => {
       const button = event.target?.closest?.('[data-spot-word]');
       if (!button || !spotWords.contains(button)) return;
       handleSpotAnswer(Number(button.dataset.spotWord));
     },
-    { signal }
+    signal
   );
+};
 
-  speedrunBtn?.addEventListener(
+const wireSpeedRun = ({ signal }) => {
+  on(
+    byId('speedrun-btn'),
     'click',
     () => {
       playSound('click');
       startSpeedRunLoop();
     },
-    { signal }
+    signal
   );
+};
 
-  reviewMistakesBtn?.addEventListener(
+const wireMistakeReview = ({ signal }) => {
+  on(
+    byId('review-mistakes-btn'),
     'click',
     () => {
       playSound('click');
@@ -766,20 +788,25 @@ const setupEvents = () => {
         showGame();
       }
     },
-    { signal }
+    signal
   );
+};
 
-  contrastToggleBtn?.addEventListener(
+/** Contrast, audio theme, sound mute and the score reset. */
+const wireSettings = ({ signal }) => {
+  on(
+    byId('contrast-toggle-btn'),
     'click',
     () => {
       playSound('click');
       toggleHighContrast();
       updateLeaderboardStats();
     },
-    { signal }
+    signal
   );
 
-  audioThemeBtn?.addEventListener(
+  on(
+    byId('audio-theme-btn'),
     'click',
     () => {
       playSound('click');
@@ -789,24 +816,51 @@ const setupEvents = () => {
       playSound('milestone');
       updateLeaderboardStats();
     },
-    { signal }
+    signal
   );
 
-  soundToggleBtn?.addEventListener(
+  on(
+    byId('sound-toggle-btn'),
     'click',
     () => {
       toggleSound();
       playSound('click');
       updateHud();
     },
-    { signal }
+    signal
   );
 
-  answerButtons.forEach((button) => {
-    button.addEventListener('click', () => handleAnswer(button.dataset.option), { signal });
-  });
+  on(
+    byId('reset-scores-btn'),
+    'click',
+    () => {
+      playSound('click');
+      cancelPendingAdvance();
+      stopSpeedRunTimer();
+      const level = getState().currentLevel;
+      resetScores();
+      buildActiveQuestions(level);
+      renderQuestion();
+      const feedbackEl = byId('feedback');
+      if (feedbackEl) {
+        feedbackEl.textContent = 'Scores have been reset.';
+        feedbackEl.classList.remove('feedback--error');
+        feedbackEl.classList.add('feedback--success');
+      }
+    },
+    signal
+  );
+};
 
-  changeLevelBtn?.addEventListener(
+const wireAnswerButtons = ({ signal }) => {
+  document.querySelectorAll('[data-option]').forEach((button) => {
+    on(button, 'click', () => handleAnswer(button.dataset.option), signal);
+  });
+};
+
+const wireGameNavigation = ({ signal }) => {
+  on(
+    byId('change-level-btn'),
     'click',
     () => {
       playSound('click');
@@ -819,32 +873,17 @@ const setupEvents = () => {
         resetIndex();
       }
       showLevelSelect();
+      const feedbackEl = byId('feedback');
       if (feedbackEl) feedbackEl.textContent = '';
-      levelButtons[0]?.focus();
+      firstLevelButton()?.focus();
     },
-    { signal }
+    signal
   );
+};
 
-  resetScoresBtn?.addEventListener(
-    'click',
-    () => {
-      playSound('click');
-      cancelPendingAdvance();
-      stopSpeedRunTimer();
-      const level = getState().currentLevel;
-      resetScores();
-      buildActiveQuestions(level);
-      renderQuestion();
-      if (feedbackEl) {
-        feedbackEl.textContent = 'Scores have been reset.';
-        feedbackEl.classList.remove('feedback--error');
-        feedbackEl.classList.add('feedback--success');
-      }
-    },
-    { signal }
-  );
-
-  replayBtn?.addEventListener(
+const wireReplay = ({ signal }) => {
+  on(
+    byId('replay-btn'),
     'click',
     () => {
       playSound('click');
@@ -866,10 +905,15 @@ const setupEvents = () => {
         showGame();
       }
     },
-    { signal }
+    signal
   );
+};
 
-  footer?.addEventListener(
+/** Hidden toys: 5 footer clicks, and the typed "tense" / "88mph" codes. */
+const wireEasterEggs = ({ signal }) => {
+  const footer = document.querySelector('.modal__footer');
+  on(
+    footer,
     'click',
     () => {
       footerClicks += 1;
@@ -880,64 +924,90 @@ const setupEvents = () => {
         document.body.classList.add('easter--scholar');
       }
     },
-    { signal }
+    signal
   );
+};
 
+const maybeTriggerSecretCode = (key) => {
+  if (typeof key !== 'string' || key.length !== 1) return;
+  keyBuffer = (keyBuffer + key.toLowerCase()).slice(-8);
+  if (!SECRET_CODES.some((code) => keyBuffer.endsWith(code))) return;
+  keyBuffer = '';
+  playSound('warp');
+  document.body.classList.add('easter--chrono-warp');
+  const currentFeedback = byId('feedback');
+  if (currentFeedback) {
+    currentFeedback.textContent = '⚡ 1.21 GIGAWATTS! Past, Present & Future timelines synchronized!';
+  }
+};
+
+/**
+ * Answer hotkeys for whichever surface is on screen: 1–9 picks a Spot word,
+ * 1–3 / A–C picks a choice answer. Returns true when the key was consumed.
+ */
+const handleGameHotkey = (event) => {
+  const game = byId('game');
+  if (!game || game.classList.contains('panel--hidden')) return false;
+
+  const key = typeof event.key === 'string' ? event.key : '';
+
+  const spotButtons = Array.from(document.querySelectorAll('[data-spot-word]'));
+  if (spotButtons.length > 0) {
+    if (!/^[1-9]$/.test(key)) return false;
+    const idx = parseInt(key, 10) - 1;
+    if (!spotButtons[idx] || spotButtons[idx].disabled) return false;
+    event.preventDefault();
+    handleSpotAnswer(idx);
+    return true;
+  }
+
+  const buttons = Array.from(document.querySelectorAll('[data-option]')).filter(
+    (button) => !button.classList.contains('panel--hidden')
+  );
+  const letterIdx = { a: 0, b: 1, c: 2 }[key.toLowerCase()];
+  const isNumber = ['1', '2', '3'].includes(key);
+  if (!isNumber && letterIdx === undefined) return false;
+  const idx = isNumber ? parseInt(key, 10) - 1 : letterIdx;
+  if (!buttons[idx] || buttons[idx].disabled) return false;
+  event.preventDefault();
+  handleAnswer(buttons[idx].dataset.option);
+  return true;
+};
+
+const wireKeyboard = ({ signal }) => {
   window.addEventListener(
     'keydown',
     (event) => {
-      const key = event.key;
-      const game = document.getElementById('game');
-      const isGameActive = game && !game.classList.contains('panel--hidden');
-
-      if (isGameActive) {
-        const spotButtons = Array.from(document.querySelectorAll('[data-spot-word]'));
-        if (spotButtons.length > 0) {
-          if (/^[1-9]$/.test(key)) {
-            const idx = parseInt(key, 10) - 1;
-            if (spotButtons[idx] && !spotButtons[idx].disabled) {
-              event.preventDefault();
-              handleSpotAnswer(idx);
-              return;
-            }
-          }
-        } else {
-          const buttons = Array.from(document.querySelectorAll('[data-option]')).filter(
-            (button) => !button.classList.contains('panel--hidden')
-          );
-          if (['1', '2', '3'].includes(key)) {
-            const idx = parseInt(key, 10) - 1;
-            if (buttons[idx] && !buttons[idx].disabled) {
-              event.preventDefault();
-              handleAnswer(buttons[idx].dataset.option);
-              return;
-            }
-          } else if (['a', 'b', 'c', 'A', 'B', 'C'].includes(key)) {
-            const map = { a: 0, b: 1, c: 2 };
-            const idx = map[key.toLowerCase()];
-            if (buttons[idx] && !buttons[idx].disabled) {
-              event.preventDefault();
-              handleAnswer(buttons[idx].dataset.option);
-              return;
-            }
-          }
-        }
-      }
-
-      if (typeof key !== 'string' || key.length !== 1) return;
-      keyBuffer = (keyBuffer + key.toLowerCase()).slice(-8);
-      if (SECRET_CODES.some((code) => keyBuffer.endsWith(code))) {
-        keyBuffer = '';
-        playSound('warp');
-        document.body.classList.add('easter--chrono-warp');
-        const currentFeedback = document.getElementById('feedback');
-        if (currentFeedback) {
-          currentFeedback.textContent = '⚡ 1.21 GIGAWATTS! Past, Present & Future timelines synchronized!';
-        }
-      }
+      if (handleGameHotkey(event)) return;
+      maybeTriggerSecretCode(event.key);
     },
     { signal }
   );
+};
+
+const setupEvents = () => {
+  eventsControllers.forEach((controller) => controller.abort());
+  eventsControllers.clear();
+  stopSpeedRunTimer();
+  const Controller = (typeof window !== 'undefined' && window.AbortController) || AbortController;
+  eventsController = new Controller();
+  eventsControllers.add(eventsController);
+  const { signal } = eventsController;
+  keyBuffer = '';
+  footerClicks = 0;
+
+  wireWelcome({ signal });
+  wireLevelSelect({ signal });
+  wireFilterChips({ signal });
+  wireWordGrid({ signal });
+  wireSpeedRun({ signal });
+  wireMistakeReview({ signal });
+  wireSettings({ signal });
+  wireAnswerButtons({ signal });
+  wireGameNavigation({ signal });
+  wireReplay({ signal });
+  wireEasterEggs({ signal });
+  wireKeyboard({ signal });
 };
 
 export const init = () => {

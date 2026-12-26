@@ -1404,5 +1404,89 @@ export const WHICH_WORD_QUESTIONS = [
     correct: 'will have been waiting',
     tenseCategory: 'future',
     explanation: 'Future Perfect Continuous: duration up to a future moment uses “will have been waiting”.'
+  },
+  // Homophones & confusable word pairs. These test word choice rather than a
+  // tense, so they carry `usage` — they show under "All Tenses" in Which Word?
+  {
+    id: 'ww_31',
+    level: 'easy',
+    sentence: 'The dog wagged ___ tail happily.',
+    options: ['its', "it's"],
+    correct: 'its',
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “its” shows possession (the tail belongs to it). “It’s” is short for “it is”.'
+  },
+  {
+    id: 'ww_32',
+    level: 'easy',
+    sentence: 'I think ___ going to love this movie.',
+    options: ['your', "you're"],
+    correct: "you're",
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “you’re” means “you are”, which fits before “going to”. “Your” shows possession.'
+  },
+  {
+    id: 'ww_33',
+    level: 'easy',
+    sentence: 'The children left ___ shoes by the door.',
+    options: ['their', 'there'],
+    correct: 'their',
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “their” shows possession (the shoes belong to them); “there” points to a place.'
+  },
+  {
+    id: 'ww_34',
+    level: 'medium',
+    sentence: 'She was ___ tired to finish her homework.',
+    options: ['to', 'too'],
+    correct: 'too',
+    tenseCategory: 'usage',
+    explanation:
+      'Word Choice: “too” + adjective means “more than enough” — “too tired”. “To” marks direction or an infinitive.'
+  },
+  {
+    id: 'ww_35',
+    level: 'medium',
+    sentence: 'Look over ___ — the bus is coming!',
+    options: ['there', 'their'],
+    correct: 'there',
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “there” points to a place (“over there”); “their” shows something belongs to them.'
+  },
+  {
+    id: 'ww_36',
+    level: 'medium',
+    sentence: '___ coat is this on the sofa?',
+    options: ['Whose', "Who's"],
+    correct: 'Whose',
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “whose” asks who owns something; “who’s” is short for “who is” or “who has”.'
+  },
+  {
+    id: 'ww_37',
+    level: 'advance',
+    sentence: 'The medicine had no ___ on her headache.',
+    options: ['affect', 'effect'],
+    correct: 'effect',
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “effect” is the noun (a result). “Affect” is the verb (to influence).'
+  },
+  {
+    id: 'ww_38',
+    level: 'advance',
+    sentence: "I don't know ___ he will arrive in time.",
+    options: ['weather', 'whether'],
+    correct: 'whether',
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “whether” introduces a choice or doubt; “weather” is the state of the air outside.'
+  },
+  {
+    id: 'ww_39',
+    level: 'advance',
+    sentence: "If you don't hurry, you will ___ the last train.",
+    options: ['loose', 'lose'],
+    correct: 'lose',
+    tenseCategory: 'usage',
+    explanation: 'Word Choice: “lose” is the verb (to miss or not keep); “loose” is the opposite of tight.'
   }
 ];

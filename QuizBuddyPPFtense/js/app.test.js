@@ -417,6 +417,10 @@ describe('App interactivity', () => {
     document.querySelector('[data-level="easy"]').click();
 
     const wrongButton = findSpotWrongButton(SPOT_MISTAKE_QUESTIONS);
+    const rendered = Array.from(document.querySelectorAll('[data-spot-word]'))
+      .map((button) => button.textContent)
+      .join(' ');
+    const question = SPOT_MISTAKE_QUESTIONS.find((q) => q.sentence === rendered);
     wrongButton.click();
 
     expect(getState().scores.easy).toBe(1);
@@ -424,7 +428,13 @@ describe('App interactivity', () => {
     expect(document.getElementById('feedback').textContent).toContain('should be');
     expect(document.getElementById('explanation-text').textContent).toContain('Fix:');
     expect(wrongButton.classList.contains('btn--is-correct')).toBe(true);
+    // The whole corrected sentence is surfaced on the card, not just the swap.
+    expect(document.getElementById('fixed-sentence').hidden).toBe(false);
+    expect(document.getElementById('fixed-sentence').textContent).toContain(question.fixedSentence);
     vi.runAllTimers();
+    // ...and cleared again when the next question renders.
+    expect(document.getElementById('fixed-sentence').hidden).toBe(true);
+    expect(document.getElementById('fixed-sentence').textContent).toBe('');
   });
 
   it('Spot the Mistake records a mistake when a correct word is tapped', async () => {
@@ -490,6 +500,29 @@ describe('App interactivity', () => {
     expect(document.getElementById('feedback').textContent).toContain('is the right word');
     expect(document.getElementById('explanation-container').classList.contains('panel--hidden')).toBe(false);
     vi.runAllTimers();
+  });
+
+  it('labels word-choice items with a WORD CHOICE badge instead of inventing a tense name', async () => {
+    const { WHICH_WORD_QUESTIONS } = await import('./data.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+    document.querySelector('[data-game-mode="word"]').click();
+    document.querySelector('[data-level="easy"]').click();
+
+    // Walk the whole easy pool: every badge must match the item's own tag.
+    for (let i = 0; i < 15; i += 1) {
+      const sentence = document.getElementById('sentence').textContent;
+      const question = WHICH_WORD_QUESTIONS.find((q) => q.sentence === sentence);
+      const expected =
+        question.tenseCategory === 'usage' ? 'WORD CHOICE' : `${question.tenseCategory.toUpperCase()} TENSE`;
+      expect(document.getElementById('tense-badge').textContent).toBe(expected);
+      visibleOptions()
+        .find((button) => button.textContent === question.correct)
+        .click();
+      vi.runAllTimers();
+    }
   });
 
   it('Which Word mode records a mistake and reveals the right word on a wrong pick', async () => {

@@ -238,3 +238,26 @@ Chromium pass at 780 px and 390 px (desktop + emulated phone).
 | **P3-07** Redundant focus reset | **FIXED** | Removed `.btn:focus:not(:focus-visible)`; the global `:focus-visible` ring is the single indicator. |
 | **New** HUD lag after answering | **FIXED** | `finalizeAnswer()` calls `updateHud()` so `Score`/`Streak`/mistake badge update in the same frame as the feedback line. |
 | **New** Spot / Which Word modes | **SHIPPED** | 30 spot + 30 word items (12/10/8 per pool, every tense category per level); mode chips, mode-aware renderer, 2-option duel grid, word-grid tap targets (44 px), keyboard 1–9, review-mode replay per mode, Speed Run honours the selected mode. |
+
+---
+
+## 7. Follow-up (same day): P2-01 closed, browser gate added
+
+Written after the post-build review question "was this the best you can do?".
+The reviewer's two recommendations and both suggestions from §6 are now done.
+
+| Item | Status | Evidence |
+| :--- | :--- | :--- |
+| **P2-01** `setupEvents()` God block | **FIXED** | `setupEvents()` is a 24-line composition root; 12 `wire*({ signal })` helpers each own one control group (`wireWelcome`, `wireLevelSelect`, `wireFilterChips`, `wireWordGrid`, `wireSpeedRun`, `wireMistakeReview`, `wireSettings`, `wireAnswerButtons`, `wireGameNavigation`, `wireReplay`, `wireEasterEggs`, `wireKeyboard`), with `handleGameHotkey()` and `maybeTriggerSecretCode()` extracted from the keydown listener. Every DOM lookup happens inside the helper (none at module scope) and all helpers share the run's `AbortSignal`. |
+| **Rec 2** real-browser smoke test | **SHIPPED** | `scripts/smoke.mjs` — zero npm dependencies: serves the app on 127.0.0.1, drives headless Chromium over CDP (Node 22 global `WebSocket`), 30 checks at 1200×900 and emulated 390×844. Wired as `npm run smoke` and as a CI step in `.github/workflows/ci.yml`. |
+| **Suggestion** surface `fixedSentence` | **SHIPPED** | `#fixed-sentence` inside the reserved explanation slot: a Spot answer reveals `✅ <fixedSentence>` and the next question clears it. `app.test.js` asserts reveal and clear. |
+| **Suggestion** homophones in Which Word? | **SHIPPED** | 9 `usage`-tagged word-choice items (3 per level — its/it's, your/you're, their/there, to/too, there/their, whose/who's, affect/effect, weather/whether, loose/lose) → Which Word? 39 items (15/13/11). Badge reads `WORD CHOICE`; `state.js` keeps `usage` across reload (`CATEGORY_TAGS`) and refuses it as a Tense Focus filter. |
+| **New** SW cache bump helper | **ADDED** | `scripts/bump-sw-cache.mjs` (`npm run sw:bump`) hashes the precached assets exactly as `js/sw.test.js` does and increments `CACHE_NAME`. |
+| **New** dead `fixedSentence` data | **FIXED** | Every Spot item already carried a validated `fixedSentence` the UI never rendered. |
+
+**Verification of this follow-up**
+
+- `npm run verify` — format ✓ lint ✓ **74/74 tests** (3 new: Spot fixed-sentence reveal/clear, WORD CHOICE badge walk over the easy pool, `usage` tag across reload + filter rejection).
+- `npm run smoke` — **30/30 checks**: card height constant across 6 questions at 1200 px and 4 at 390 px (Δ 0 px, answered state included), no horizontal overflow (document and every element), word chips 44 px on both viewports, Which Word? two-button duel, number-key answer in Spot, service worker registers and `caches.keys()` holds the `CACHE_NAME` read from `sw.js`.
+- `sw.js` → `quizbuddy-cache-v6-009cef38` via `npm run sw:bump`.
+- Pushed to `main` → Vercel auto-deploy; live URL reloaded and re-checked (3 mode chips, `WORD CHOICE` badge, `v6` cache name).

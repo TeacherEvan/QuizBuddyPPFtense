@@ -104,16 +104,16 @@ describe('SPOT_MISTAKE_QUESTIONS data integrity', () => {
 });
 
 describe('WHICH_WORD_QUESTIONS data integrity', () => {
-  it('has 30 questions (12 easy / 10 medium / 8 advance)', () => {
-    expect(WHICH_WORD_QUESTIONS).toHaveLength(30);
-    expect(countByLevel(WHICH_WORD_QUESTIONS)).toEqual({ easy: 12, medium: 10, advance: 8 });
+  it('has 39 questions (15 easy / 13 medium / 11 advance)', () => {
+    expect(WHICH_WORD_QUESTIONS).toHaveLength(39);
+    expect(countByLevel(WHICH_WORD_QUESTIONS)).toEqual({ easy: 15, medium: 13, advance: 11 });
   });
 
   it('every item is a two-option duel with a valid correct answer', () => {
     for (const q of WHICH_WORD_QUESTIONS) {
       expect(typeof q.id).toBe('string');
       expect(LEVELS).toContain(q.level);
-      expect(['past', 'present', 'future']).toContain(q.tenseCategory);
+      expect(['past', 'present', 'future', 'usage']).toContain(q.tenseCategory);
       expect(q.sentence.includes('___')).toBe(true);
       expect(Array.isArray(q.options)).toBe(true);
       expect(q.options).toHaveLength(2);
@@ -129,6 +129,18 @@ describe('WHICH_WORD_QUESTIONS data integrity', () => {
     expect(new Set(WHICH_WORD_QUESTIONS.map((q) => q.id)).size).toBe(WHICH_WORD_QUESTIONS.length);
     expect(new Set(WHICH_WORD_QUESTIONS.map((q) => q.sentence)).size).toBe(WHICH_WORD_QUESTIONS.length);
     expect(hasEveryCategoryPerLevel(WHICH_WORD_QUESTIONS)).toBe(true);
+  });
+
+  it('adds word-choice (homophone) items in every level, labelled as Word Choice insights', () => {
+    for (const lvl of LEVELS) {
+      const usage = WHICH_WORD_QUESTIONS.filter((q) => q.level === lvl && q.tenseCategory === 'usage');
+      expect(usage.length).toBeGreaterThanOrEqual(3);
+      for (const q of usage) {
+        expect(q.explanation.startsWith('Word Choice:')).toBe(true);
+        expect(q.options).toHaveLength(2);
+        expect(q.options).toContain(q.correct);
+      }
+    }
   });
 
   it('does not reuse a classic question sentence or an id from another pool', () => {

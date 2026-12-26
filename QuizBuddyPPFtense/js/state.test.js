@@ -317,6 +317,26 @@ describe('game modes and mode-aware mistakes', () => {
     expect(getState().mistakes[0].mode).toBe('spot');
   });
 
+  it('keeps a word-choice (usage) tag across reload, and never accepts it as a filter', () => {
+    recordMistake({
+      id: 'ww_31',
+      mode: 'word',
+      sentence: 'The dog wagged ___ tail happily.',
+      options: ['its', "it's"],
+      correct: 'its',
+      level: 'easy',
+      tenseCategory: 'usage',
+      explanation: 'Word Choice: “its” shows possession.'
+    });
+    expect(getState().mistakes[0].tenseCategory).toBe('usage');
+
+    loadScores();
+    expect(getState().mistakes[0].tenseCategory).toBe('usage');
+
+    setCategoryFilter('usage');
+    expect(getState().activeCategoryFilter).toBe('all');
+  });
+
   it('deduplicates mistakes per mode and scopes resolution to the mode', () => {
     recordMistake({
       id: 'ww_1',

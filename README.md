@@ -20,6 +20,7 @@ npm ci          # dev dependencies (vitest, eslint, prettier)
 npm test        # Vitest suite (jsdom)
 npm run lint    # ESLint flat config
 npm run verify  # format:check + lint + test (the CI gate)
+npm run smoke   # headless-Chromium smoke test (layout, modes, SW cache)
 npx serve .     # or: python3 -m http.server 8080
 ```
 
@@ -34,7 +35,7 @@ QuizBuddyPPFtense/            # repo root
 │   ├── plans/                # ARCHITECTURE, REQUIREMENTS, TODO, debriefs
 │   ├── audit/                # SECURITY, RISK, TRACEABILITY, surgical audit
 │   └── screenshots/          # README images
-├── .github/workflows/ci.yml  # format → lint → test
+├── .github/workflows/ci.yml  # format → lint → test → browser smoke
 └── vercel.json               # routes root -> QuizBuddyPPFtense/
 ```
 

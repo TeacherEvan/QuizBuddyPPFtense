@@ -10,21 +10,21 @@ subdirectory). Run it locally with the Quick Start below.
 
 ## Features
 
-| Feature              | Description                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Three Levels**     | Easy (simple past/present/future), Medium (perfect/progressive), Advance (perfect progressive + conditionals) |
-| **Three Game Modes** | Classic (fill the blank, 3 options), Spot the Mistake (tap the word that is wrong), Which Word? (2-word duel) |
-| **150 Questions**    | 90 Classic (40/30/20) + 30 Spot the Mistake (12/10/8) + 30 Which Word (12/10/8), each with a grammar insight  |
-| **Streak Scoring**   | +1 point per correct answer; +1 bonus every 3rd correct in a row                                              |
-| **Grammar Insights** | Every answer reveals a short explanation of the tense used (pedagogical feedback)                             |
-| **Review Mistakes**  | Wrong answers are recorded and replayed in their original mode (classic, word or spot)                        |
-| **Tense Focus**      | Filter every question pool to past / present / future tenses                                                  |
-| **Speed Run**        | 60-second timed mode in the selected game mode, with streak multipliers                                       |
-| **Persistence**      | Scores, best streak, game mode & filter saved to `localStorage` (survives browser close)                      |
-| **Accessibility**    | ARIA labels, live regions, focus management, keyboard navigable, high-contrast mode, reduced-motion support   |
-| **Responsive**       | Stacks answer buttons vertically on mobile (< 540px); word chips wrap with 44px targets                       |
-| **Offline PWA**      | Installable manifest + service worker (cache name carries an asset digest — see `js/sw.test.js`)              |
-| **Zero Build**       | Pure ES modules — deploy static files anywhere                                                                |
+| Feature              | Description                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Three Levels**     | Easy (simple past/present/future), Medium (perfect/progressive), Advance (perfect progressive + conditionals)                          |
+| **Three Game Modes** | Classic (fill the blank, 3 options), Spot the Mistake (tap the word that is wrong), Which Word? (2-word duel)                          |
+| **159 Questions**    | 90 Classic (40/30/20) + 30 Spot the Mistake (12/10/8) + 39 Which Word (15/13/11, incl. 9 homophone pairs), each with a grammar insight |
+| **Streak Scoring**   | +1 point per correct answer; +1 bonus every 3rd correct in a row                                                                       |
+| **Grammar Insights** | Every answer reveals a short explanation of the tense used (pedagogical feedback)                                                      |
+| **Review Mistakes**  | Wrong answers are recorded and replayed in their original mode (classic, word or spot)                                                 |
+| **Tense Focus**      | Filter every question pool to past / present / future tenses                                                                           |
+| **Speed Run**        | 60-second timed mode in the selected game mode, with streak multipliers                                                                |
+| **Persistence**      | Scores, best streak, game mode & filter saved to `localStorage` (survives browser close)                                               |
+| **Accessibility**    | ARIA labels, live regions, focus management, keyboard navigable, high-contrast mode, reduced-motion support                            |
+| **Responsive**       | Stacks answer buttons vertically on mobile (< 540px); word chips wrap with 44px targets                                                |
+| **Offline PWA**      | Installable manifest + service worker (cache name carries an asset digest — see `js/sw.test.js`)                                       |
+| **Zero Build**       | Pure ES modules — deploy static files anywhere                                                                                         |
 
 ---
 
@@ -57,6 +57,9 @@ npm run format:check
 # All gates at once (what CI runs)
 npm run verify
 
+# Real-browser smoke test (headless Chromium over CDP, no extra npm deps)
+npm run smoke
+
 # Serve locally (any static server)
 npx serve .
 # or
@@ -78,7 +81,7 @@ QuizBuddyPPFtense/
 ├── js/
 │   ├── app.js          # UI, mode-aware render loop, event wiring, timer management
 │   ├── state.js        # Mutable state + localStorage persistence (incl. gameMode)
-│   ├── data.js         # 90 classic + 30 spot + 30 word questions with grammar insights
+│   ├── data.js         # 90 classic + 30 spot + 39 word questions with grammar insights
 │   ├── audio.js        # Web Audio theme synthesiser (Neo / 8-bit)
 │   ├── app.test.js     # Integration tests (jsdom + vitest + fake timers)
 │   ├── state.test.js   # Unit tests for state logic
@@ -86,7 +89,9 @@ QuizBuddyPPFtense/
 │   ├── audio.test.js   # Audio theme / volume / haptic tests
 │   └── sw.test.js      # Service-worker precache + cache-digest gate
 ├── scripts/
-│   └── generate_icons.py # Regenerates icons/icon-{180,192,512}.png
+│   ├── generate_icons.py # Regenerates icons/icon-{180,192,512}.png
+│   ├── bump-sw-cache.mjs # Rehashes the precached assets and bumps CACHE_NAME
+│   └── smoke.mjs         # Headless-Chromium smoke test (npm run smoke)
 ├── sw.js               # Offline service worker (cache name = version + asset digest)
 ├── package.json        # Scripts + dev deps only (vitest, eslint, prettier)
 ├── eslint.config.js    # Flat ESLint config (ES2024, strict)
@@ -159,32 +164,39 @@ Which Word? question (two-word duel):
   sentence: 'I ___ a new bike yesterday.',
   options: ['buy', 'bought'],                     // exactly two unique options
   correct: 'bought',
-  tenseCategory: 'past',
+  tenseCategory: 'past',                          // or 'usage' for homophone pairs
   explanation: 'Simple Past: “yesterday” calls for the past form “bought”…'
 }
 ```
 
+Homophone pairs (`their/there`, `its/it's`, `your/you're`, …) use
+`tenseCategory: 'usage'`, badge as **WORD CHOICE** and appear under
+"All Tenses" — a Tense Focus filter only lists the tense-tagged items.
+
 Validation (via `data.test.js`):
 
-- 150 questions total: 90 classic (40/30/20) + 30 spot (12/10/8) + 30 word (12/10/8)
+- 159 questions total: 90 classic (40/30/20) + 30 spot (12/10/8) + 39 word (15/13/11, incl. 9 word-choice
+  homophone items — 3 per level)
 - Classic: 3 unique options, `correct` ∈ options; Word: 2 unique options, `correct` ∈ options, sentence contains `___`
 - Spot: `wrongWord` occurs exactly once as a token, `fixedSentence` is exactly the token-replaced sentence
 - Unique ids and sentences across pools; every level has every tense category in every pool
-- Every question carries a `tenseCategory` and a grammar `explanation`
+- Every question carries a `tenseCategory` (or `usage` in Which Word?) and a grammar `explanation`
 
 ---
 
 ## Scripts
 
-| Command                             | Description                                |
-| ----------------------------------- | ------------------------------------------ |
-| `npm test`                          | Run all tests (vitest, jsdom)              |
-| `npm run test:watch`                | Watch mode                                 |
-| `npm run lint`                      | ESLint flat config                         |
-| `npm run format`                    | Prettier write                             |
-| `npm run format:check`              | Prettier check (CI gate — exits non-zero)  |
-| `npm run verify`                    | Run every gate: format → lint → test       |
-| `python3 scripts/generate_icons.py` | Regenerate the PWA icon set (needs Pillow) |
+| Command                             | Description                                            |
+| ----------------------------------- | ------------------------------------------------------ |
+| `npm test`                          | Run all tests (vitest, jsdom)                          |
+| `npm run test:watch`                | Watch mode                                             |
+| `npm run lint`                      | ESLint flat config                                     |
+| `npm run format`                    | Prettier write                                         |
+| `npm run format:check`              | Prettier check (CI gate — exits non-zero)              |
+| `npm run verify`                    | Run every gate: format → lint → test                   |
+| `npm run smoke`                     | Headless-Chromium smoke test (layout, modes, SW cache) |
+| `npm run sw:bump`                   | Rehash precached assets → bump `CACHE_NAME`            |
+| `python3 scripts/generate_icons.py` | Regenerate the PWA icon set (needs Pillow)             |
 
 ---
 

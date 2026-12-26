@@ -20,6 +20,10 @@ const defaultBestStreaks = {
 
 const LEVELS = ['easy', 'medium', 'advance'];
 const VALID_CATEGORIES = ['all', 'past', 'present', 'future'];
+// Question/mistake tags also include `usage` for Which Word word-choice items
+// (their/there, its/it's) that are not tied to a tense. The Tense Focus chips
+// only ever offer the three tenses, so `usage` items show under "All Tenses".
+const CATEGORY_TAGS = ['past', 'present', 'future', 'usage'];
 const VALID_THEMES = ['neo', '8bit'];
 const GAME_MODES = ['classic', 'spot', 'word'];
 export const SPEED_RUN_SECONDS = 60;
@@ -56,7 +60,7 @@ const normalizeMistake = (m) => {
     mode,
     sentence: m.sentence,
     level: LEVELS.includes(m.level) ? m.level : 'easy',
-    tenseCategory: VALID_CATEGORIES.includes(m.tenseCategory) ? m.tenseCategory : 'present',
+    tenseCategory: CATEGORY_TAGS.includes(m.tenseCategory) ? m.tenseCategory : 'present',
     explanation: typeof m.explanation === 'string' ? m.explanation : ''
   };
 
