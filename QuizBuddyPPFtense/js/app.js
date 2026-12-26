@@ -1,4 +1,4 @@
-import { QUESTIONS } from './data.js';
+import { QUESTIONS, SPOT_MISTAKE_QUESTIONS, WHICH_WORD_QUESTIONS } from './data.js';
 import { playSound, toggleSound, isSoundEnabled, getSoundTheme, setSoundTheme } from './audio.js';
 import {
   addPoint,
@@ -19,6 +19,7 @@ import {
   startReviewMode,
   exitReviewMode,
   setCategoryFilter,
+  setGameMode,
   toggleHighContrast,
   setSoundTheme as setStoreSoundTheme
 } from './state.js';
@@ -31,6 +32,18 @@ const LEVEL_LABELS = {
 
 const SECRET_CODES = ['tense', '88mph'];
 const ADVANCE_DELAY_MS = 1100;
+const STREAK_TIER_GOLD = 10;
+const STREAK_TIER_VIOLET = 6;
+const STREAK_TIER_MINT = 3;
+
+// Every question pool is tagged with the mode it belongs to, so a single
+// renderer can dispatch per question — including inside Review Mistakes,
+// where classic, word and spot questions can be mixed.
+const MODE_POOLS = {
+  classic: QUESTIONS.map((question) => ({ ...question, mode: 'classic' })),
+  word: WHICH_WORD_QUESTIONS.map((question) => ({ ...question, mode: 'word' })),
+  spot: SPOT_MISTAKE_QUESTIONS.map((question) => ({ ...question, mode: 'spot' }))
+};
 
 // Fisher–Yates shuffle with injectable rng for deterministic test execution
 let rng = Math.random;
@@ -48,30 +61,47 @@ const shuffle = (arr) => {
   return out;
 };
 
-let activeQuestions = [];
-let activeOptionOrder = [];
+// One round object instead of two parallel arrays: the questions on screen
+// and their per-question option order are always rebuilt together.
+let activeRound = { questions: [], optionOrder: [] };
+
+const modeOf = (question) => question?.mode || 'classic';
+
+const normalizeToken = (token) => token.replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '').toLowerCase();
+
+/** Option display order for one question. Spot questions have no options. */
+const shuffleOptions = (question) => {
+  if (modeOf(question) === 'spot' || !Array.isArray(question.options)) return [];
+  return shuffle(question.options.map((_, index) => index));
+};
 
 const buildActiveQuestions = (level) => {
   const state = getState();
   if (state.reviewMode) {
-    activeQuestions = shuffle([...state.mistakes]);
-    activeOptionOrder = activeQuestions.map(() => shuffle([0, 1, 2]));
+    const questions = shuffle([...state.mistakes]);
+    activeRound = { questions, optionOrder: questions.map(shuffleOptions) };
     return;
   }
 
-  let base = QUESTIONS.filter((question) => question.level === level);
+  const pool = MODE_POOLS[state.gameMode] || MODE_POOLS.classic;
+  let base = pool.filter((question) => question.level === level);
   if (state.activeCategoryFilter && state.activeCategoryFilter !== 'all') {
-    base = base.filter((q) => q.tenseCategory === state.activeCategoryFilter);
-    if (base.length === 0) {
-      base = QUESTIONS.filter((question) => question.level === level);
-    }
+    const filtered = base.filter((q) => q.tenseCategory === state.activeCategoryFilter);
+    if (filtered.length > 0) base = filtered;
   }
 
-  activeQuestions = shuffle(base);
-  activeOptionOrder = activeQuestions.map(() => shuffle([0, 1, 2]));
+  const questions = shuffle(base);
+  activeRound = { questions, optionOrder: questions.map(shuffleOptions) };
 };
 
-const getQuestionsForCurrentLevel = () => activeQuestions;
+const getQuestionsForCurrentLevel = () => activeRound.questions;
+
+const optionOrderFor = (question, index) => {
+  const expected = Array.isArray(question.options) ? question.options.length : 0;
+  const order = activeRound.optionOrder[index];
+  if (Array.isArray(order) && order.length === expected && expected > 0) return order;
+  return Array.from({ length: expected }, (_, i) => i);
+};
 
 const pluralize = (count, singular) => `${count} ${singular}${count === 1 ? '' : 's'}`;
 
@@ -101,9 +131,9 @@ const stopSpeedRunTimer = () => {
 };
 
 const getStreakTier = (streak) => {
-  if (streak >= 10) return '3';
-  if (streak >= 6) return '2';
-  if (streak >= 3) return '1';
+  if (streak >= STREAK_TIER_GOLD) return '3';
+  if (streak >= STREAK_TIER_VIOLET) return '2';
+  if (streak >= STREAK_TIER_MINT) return '1';
   return '0';
 };
 
@@ -135,6 +165,11 @@ const updateLeaderboardStats = () => {
     chip.classList.toggle('btn--chip-active', chip.dataset.category === activeCat);
   });
 
+  const activeMode = state.gameMode || 'classic';
+  document.querySelectorAll('[data-game-mode]').forEach((chip) => {
+    chip.classList.toggle('btn--chip-active', chip.dataset.gameMode === activeMode);
+  });
+
   if (contrastBtn) {
     contrastBtn.textContent = state.highContrast ? '👁️ Contrast: High' : '👁️ Contrast: Normal';
   }
@@ -161,13 +196,15 @@ const updateHud = () => {
   const displayIndex = Math.min(state.currentIndex + 1, Math.max(1, questions.length));
 
   if (levelLabelEl) {
+    const modeSuffix =
+      state.gameMode === 'spot' ? ' · Spot the Mistake' : state.gameMode === 'word' ? ' · Which Word?' : '';
     if (state.reviewMode) {
       levelLabelEl.textContent = 'Mode: Review';
     } else if (state.speedRunActive) {
       levelLabelEl.textContent = `Mode: Speed Run (${LEVEL_LABELS[state.currentLevel]})`;
     } else {
       const catSuffix = state.activeCategoryFilter !== 'all' ? ` [${state.activeCategoryFilter.toUpperCase()}]` : '';
-      levelLabelEl.textContent = `Level: ${LEVEL_LABELS[state.currentLevel]}${catSuffix}`;
+      levelLabelEl.textContent = `Level: ${LEVEL_LABELS[state.currentLevel]}${modeSuffix}${catSuffix}`;
     }
   }
 
@@ -228,9 +265,90 @@ const clearFeedbackState = () => {
   });
 };
 
+const disableAllAnswerControls = () => {
+  document.querySelectorAll('[data-option], [data-spot-word]').forEach((button) => {
+    button.disabled = true;
+    button.classList.add('btn--is-locked');
+  });
+};
+
 const renderSentenceWithBlank = (sentence) => {
   const sentenceEl = document.getElementById('sentence');
   if (sentenceEl) sentenceEl.textContent = sentence;
+};
+
+/**
+ * Fill the three fixed answer buttons from an ordered option list.
+ * A two-option duel (Which Word) hides the third button; a spot question
+ * passes an empty list and hides the whole answer row.
+ */
+const renderChoiceButtons = (options) => {
+  const answerButtons = Array.from(document.querySelectorAll('[data-option]'));
+  answerButtons.forEach((button, index) => {
+    const option = options[index];
+    if (option === undefined) {
+      button.textContent = '';
+      button.dataset.option = '';
+      button.disabled = true;
+      button.removeAttribute('aria-label');
+      button.classList.add('panel--hidden');
+      button.classList.add('btn--is-locked');
+      return;
+    }
+    button.classList.remove('panel--hidden', 'btn--is-correct', 'btn--is-wrong', 'btn--is-locked');
+    button.textContent = option;
+    button.dataset.option = option;
+    // The keycap pseudo-element is decorative: keep the accessible name
+    // equal to the visible option text.
+    button.setAttribute('aria-label', option);
+    button.disabled = false;
+  });
+};
+
+const renderChoiceQuestion = (question, index) => {
+  const actionsEl = document.querySelector('.game__actions');
+  const wordsEl = document.getElementById('spot-words');
+  const order = optionOrderFor(question, index);
+  const options = order.map((optionIndex) => question.options?.[optionIndex]).filter((option) => option !== undefined);
+
+  wordsEl?.classList.add('panel--hidden');
+  wordsEl?.replaceChildren();
+  actionsEl?.classList.remove('panel--hidden');
+  actionsEl?.classList.toggle('game__actions--duel', options.length === 2);
+  actionsEl?.setAttribute(
+    'aria-label',
+    options.length === 2
+      ? 'Select the correct word from the two options below'
+      : 'Select the missing word from the options below'
+  );
+
+  renderSentenceWithBlank(question.sentence);
+  renderChoiceButtons(options);
+};
+
+const renderSpotQuestion = (question) => {
+  const sentenceEl = document.getElementById('sentence');
+  const actionsEl = document.querySelector('.game__actions');
+  const wordsEl = document.getElementById('spot-words');
+
+  actionsEl?.classList.add('panel--hidden');
+  actionsEl?.classList.remove('game__actions--duel');
+  renderChoiceButtons([]);
+
+  if (sentenceEl) sentenceEl.textContent = 'Tap the word that makes this sentence wrong.';
+  if (!wordsEl) return;
+
+  wordsEl.replaceChildren();
+  question.sentence.split(/\s+/).forEach((token, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn--word';
+    button.dataset.spotWord = String(index);
+    button.textContent = token;
+    button.setAttribute('aria-label', `Word ${index + 1}: ${token}`);
+    wordsEl.append(button);
+  });
+  wordsEl.classList.remove('panel--hidden');
 };
 
 const handleSpeedRunComplete = () => {
@@ -242,7 +360,6 @@ const handleSpeedRunComplete = () => {
 
   const sentenceEl = document.getElementById('sentence');
   const feedbackEl = document.getElementById('feedback');
-  const answerButtons = Array.from(document.querySelectorAll('[data-option]'));
   const replayBtn = document.getElementById('replay-btn');
 
   if (sentenceEl) sentenceEl.textContent = '⏱️ Time is UP! Speed Run Complete!';
@@ -250,10 +367,7 @@ const handleSpeedRunComplete = () => {
     feedbackEl.textContent = `Spectacular sprint! Final Speed Run Score: ${finalScore} points.`;
     feedbackEl.classList.add('feedback--success');
   }
-  answerButtons.forEach((button) => {
-    button.disabled = true;
-    button.classList.add('btn--is-locked');
-  });
+  disableAllAnswerControls();
   replayBtn?.classList.remove('panel--hidden');
   updateHud();
 };
@@ -263,10 +377,10 @@ const renderQuestion = () => {
 
   const sentenceEl = document.getElementById('sentence');
   const feedbackEl = document.getElementById('feedback');
-  const answerButtons = Array.from(document.querySelectorAll('[data-option]'));
   const replayBtn = document.getElementById('replay-btn');
   const changeLevelBtn = document.getElementById('change-level-btn');
   const tenseBadge = document.getElementById('tense-badge');
+  const keyboardHint = document.getElementById('keyboard-hint');
 
   const state = getState();
   const questions = getQuestionsForCurrentLevel();
@@ -286,10 +400,7 @@ const renderQuestion = () => {
         : `Great work! You completed the ${LEVEL_LABELS[state.currentLevel]} level.`;
     }
     if (feedbackEl) feedbackEl.textContent = 'Practice again or pick another level to keep going.';
-    answerButtons.forEach((button) => {
-      button.disabled = true;
-      button.classList.add('btn--is-locked');
-    });
+    disableAllAnswerControls();
     replayBtn?.classList.remove('panel--hidden');
     changeLevelBtn?.focus();
     updateHud();
@@ -300,37 +411,47 @@ const renderQuestion = () => {
     const cat = question.tenseCategory ? question.tenseCategory.toUpperCase() : 'TENSE';
     tenseBadge.textContent = `${cat} TENSE`;
   }
+  if (keyboardHint) {
+    keyboardHint.textContent =
+      modeOf(question) === 'spot'
+        ? 'Keys: 1–9 or tap a word'
+        : modeOf(question) === 'word'
+          ? 'Keys: 1, 2 or A, B'
+          : 'Keys: 1, 2, 3 or A, B, C';
+  }
 
-  renderSentenceWithBlank(question.sentence);
   if (feedbackEl) feedbackEl.textContent = '';
-  const order = activeOptionOrder[state.currentIndex] || [0, 1, 2];
-  answerButtons.forEach((button, index) => {
-    const option = question.options?.[order[index]] ?? '';
-    button.textContent = option;
-    button.dataset.option = option;
-    // The keycap pseudo-element is decorative: keep the accessible name
-    // equal to the visible option text.
-    if (option) {
-      button.setAttribute('aria-label', option);
-    } else {
-      button.removeAttribute('aria-label');
-    }
-    button.disabled = false;
-    button.classList.remove('btn--is-correct', 'btn--is-wrong', 'btn--is-locked');
-  });
+
+  if (modeOf(question) === 'spot') {
+    renderSpotQuestion(question);
+  } else {
+    renderChoiceQuestion(question, state.currentIndex);
+  }
 
   updateHud();
+};
+
+/** Move focus to the first live control of whatever mode is on screen. */
+const focusFirstControl = () => {
+  const spotWord = document.querySelector('[data-spot-word]');
+  if (spotWord && !spotWord.disabled) {
+    spotWord.focus();
+    return;
+  }
+  const choice = Array.from(document.querySelectorAll('[data-option]')).find(
+    (button) => !button.disabled && !button.classList.contains('panel--hidden')
+  );
+  (choice || document.getElementById('change-level-btn'))?.focus();
 };
 
 const showGame = () => {
   const levelSelect = document.getElementById('level-select');
   const game = document.getElementById('game');
-  const answerButtons = Array.from(document.querySelectorAll('[data-option]'));
 
   levelSelect?.classList.add('panel--hidden');
   game?.classList.remove('panel--hidden');
   renderQuestion();
-  answerButtons[0]?.focus();
+  focusFirstControl();
 };
 
 const showLevelSelect = () => {
@@ -361,22 +482,77 @@ const checkMilestoneEasterEgg = (streak, score) => {
   return '';
 };
 
+/**
+ * Shared scoring + feedback + advance path for every game mode.
+ * The caller has already disabled its controls, cleared feedback and
+ * revealed the answer; this applies the reward or penalty and schedules
+ * the next question.
+ */
+const finalizeAnswer = ({ question, isCorrect, correctMessage, wrongMessage }) => {
+  const gameCard = document.getElementById('game-card');
+  const feedbackEl = document.getElementById('feedback');
+  const state = getState();
+  const questions = getQuestionsForCurrentLevel();
+
+  if (isCorrect) {
+    playSound('correct');
+    const reward = addPoint();
+    gameCard?.classList.add('game--correct');
+    feedbackEl?.classList.add('feedback--success');
+    // Compact detail string: every modifier still lands, but the line stays
+    // short enough to fit the reserved feedback box on narrow screens.
+    const details = [`${pluralize(reward.earned, 'point')}`];
+    if (reward.bonus) details.push('1 bonus');
+    if (reward.multiplier > 1) details.push(`${reward.multiplier}x multiplier`);
+    const milestoneEgg = checkMilestoneEasterEgg(reward.streak, getState().scores[state.currentLevel]);
+    if (feedbackEl) {
+      feedbackEl.textContent = `${correctMessage} (${details.join(', ')}) Streak ${reward.streak}.${milestoneEgg}`;
+    }
+    if (state.reviewMode) {
+      resolveMistake(question.sentence, modeOf(question));
+    }
+  } else {
+    playSound('incorrect');
+    resetStreak();
+    recordMistake(question);
+    gameCard?.classList.add('game--incorrect');
+    feedbackEl?.classList.add('feedback--error');
+    if (feedbackEl) feedbackEl.textContent = wrongMessage;
+  }
+
+  if (!state.speedRunActive && !state.reviewMode) {
+    const nextIndex = state.currentIndex + 1;
+    const progressToSave = nextIndex >= questions.length ? 0 : nextIndex;
+    setProgress(state.currentLevel, progressToSave);
+  }
+
+  // Reflect the score/streak immediately, not only when the next question
+  // renders a second later.
+  updateHud();
+
+  pendingAdvanceTimer = window.setTimeout(() => {
+    pendingAdvanceTimer = null;
+    incrementIndex();
+    renderQuestion();
+  }, ADVANCE_DELAY_MS);
+};
+
 const handleAnswer = (selectedOption) => {
   playSound('click');
   const answerButtons = Array.from(document.querySelectorAll('[data-option]'));
   const gameCard = document.getElementById('game-card');
-  const feedbackEl = document.getElementById('feedback');
   const explContainer = document.getElementById('explanation-container');
   const explText = document.getElementById('explanation-text');
 
-  answerButtons.forEach((button) => {
-    button.disabled = true;
-  });
   const state = getState();
   const questions = getQuestionsForCurrentLevel();
   const question = questions[state.currentIndex];
 
-  if (!question) {
+  answerButtons.forEach((button) => {
+    button.disabled = true;
+  });
+
+  if (!question || modeOf(question) === 'spot') {
     return;
   }
 
@@ -390,59 +566,71 @@ const handleAnswer = (selectedOption) => {
     explText.textContent = `💡 Grammar Insight: ${question.explanation}`;
   }
 
-  const revealAnswer = (wrongOption = null) => {
-    answerButtons.forEach((button) => {
-      if (button.dataset.option === question.correct) {
-        button.classList.add('btn--is-correct');
-      } else if (wrongOption !== null && button.dataset.option === wrongOption) {
-        button.classList.add('btn--is-wrong');
-      }
-    });
-  };
+  const isCorrect = selectedOption === question.correct;
+  answerButtons.forEach((button) => {
+    if (button.classList.contains('panel--hidden')) return;
+    if (button.dataset.option === question.correct) {
+      button.classList.add('btn--is-correct');
+    } else if (!isCorrect && button.dataset.option === selectedOption) {
+      button.classList.add('btn--is-wrong');
+    }
+  });
 
-  if (selectedOption === question.correct) {
-    playSound('correct');
-    const reward = addPoint();
-    gameCard?.classList.add('game--correct');
-    feedbackEl?.classList.add('feedback--success');
-    revealAnswer();
-    // Compact detail string: every modifier still lands, but the line stays
-    // short enough to fit the reserved feedback box on narrow screens.
-    const details = [`${pluralize(reward.earned, 'point')}`];
-    if (reward.bonus) details.push('1 bonus');
-    if (reward.multiplier > 1) details.push(`${reward.multiplier}x multiplier`);
-    const milestoneEgg = checkMilestoneEasterEgg(reward.streak, getState().scores[state.currentLevel]);
-    if (feedbackEl) {
-      feedbackEl.textContent = `Correct! "${question.correct}" fits the sentence. (${details.join(', ')}) Streak ${
-        reward.streak
-      }.${milestoneEgg}`;
-    }
-    if (state.reviewMode) {
-      resolveMistake(question.sentence);
-    }
-  } else {
-    playSound('incorrect');
-    resetStreak();
-    recordMistake(question);
-    gameCard?.classList.add('game--incorrect');
-    feedbackEl?.classList.add('feedback--error');
-    revealAnswer(selectedOption);
-    if (feedbackEl) {
-      feedbackEl.textContent = `Not quite. The correct missing word is "${question.correct}".`;
-    }
+  const isWordMode = modeOf(question) === 'word';
+  const correctMessage = isWordMode
+    ? `Correct! "${question.correct}" is the right word.`
+    : `Correct! "${question.correct}" fits the sentence.`;
+  const wrongMessage = isWordMode
+    ? `Not quite. The right word is "${question.correct}".`
+    : `Not quite. The correct missing word is "${question.correct}".`;
+
+  finalizeAnswer({ question, isCorrect, correctMessage, wrongMessage });
+};
+
+const handleSpotAnswer = (wordIndex) => {
+  playSound('click');
+  const state = getState();
+  const questions = getQuestionsForCurrentLevel();
+  const question = questions[state.currentIndex];
+  if (!question || modeOf(question) !== 'spot') return;
+
+  const wordButtons = Array.from(document.querySelectorAll('[data-spot-word]'));
+  if (wordButtons.length === 0 || wordButtons.some((button) => button.disabled)) return;
+
+  const gameCard = document.getElementById('game-card');
+  const explContainer = document.getElementById('explanation-container');
+  const explText = document.getElementById('explanation-text');
+
+  const tokens = question.sentence.split(/\s+/);
+  const wrongIndex = tokens.findIndex((token) => normalizeToken(token) === String(question.wrongWord).toLowerCase());
+
+  cancelPendingAdvance();
+  wordButtons.forEach((button) => {
+    button.disabled = true;
+  });
+  clearFeedbackState();
+  if (gameCard) void gameCard.offsetWidth;
+
+  if (explContainer && explText) {
+    explContainer.classList.remove('panel--hidden');
+    explText.textContent = `💡 Fix: “${question.wrongWord}” → “${question.correction}”. ${question.explanation}`;
   }
 
-  if (!state.speedRunActive && !state.reviewMode) {
-    const nextIndex = state.currentIndex + 1;
-    const progressToSave = nextIndex >= questions.length ? 0 : nextIndex;
-    setProgress(state.currentLevel, progressToSave);
-  }
+  const isCorrect = wordIndex === wrongIndex;
+  wordButtons.forEach((button, index) => {
+    if (index === wrongIndex) {
+      button.classList.add('btn--is-correct');
+    } else if (!isCorrect && index === wordIndex) {
+      button.classList.add('btn--is-wrong');
+    }
+  });
 
-  pendingAdvanceTimer = window.setTimeout(() => {
-    pendingAdvanceTimer = null;
-    incrementIndex();
-    renderQuestion();
-  }, ADVANCE_DELAY_MS);
+  finalizeAnswer({
+    question,
+    isCorrect,
+    correctMessage: `Correct! "${question.wrongWord}" should be "${question.correction}".`,
+    wrongMessage: `Not quite. The mistake is "${question.wrongWord}" — it should be "${question.correction}".`
+  });
 };
 
 const startSpeedRunLoop = () => {
@@ -482,6 +670,8 @@ const setupEvents = () => {
   const speedrunBtn = document.getElementById('speedrun-btn');
   const reviewMistakesBtn = document.getElementById('review-mistakes-btn');
   const chipButtons = Array.from(document.querySelectorAll('[data-category]'));
+  const modeButtons = Array.from(document.querySelectorAll('[data-game-mode]'));
+  const spotWords = document.getElementById('spot-words');
   const soundToggleBtn = document.getElementById('sound-toggle-btn');
   const contrastToggleBtn = document.getElementById('contrast-toggle-btn');
   const audioThemeBtn = document.getElementById('audio-theme-btn');
@@ -533,6 +723,30 @@ const setupEvents = () => {
       { signal }
     );
   });
+
+  modeButtons.forEach((chip) => {
+    chip.addEventListener(
+      'click',
+      () => {
+        playSound('click');
+        setGameMode(chip.dataset.gameMode);
+        updateLeaderboardStats();
+      },
+      { signal }
+    );
+  });
+
+  // Word buttons are rebuilt on every Spot question, so answers are
+  // delegated from the stable grid container instead of bound per button.
+  spotWords?.addEventListener(
+    'click',
+    (event) => {
+      const button = event.target?.closest?.('[data-spot-word]');
+      if (!button || !spotWords.contains(button)) return;
+      handleSpotAnswer(Number(button.dataset.spotWord));
+    },
+    { signal }
+  );
 
   speedrunBtn?.addEventListener(
     'click',
@@ -677,21 +891,35 @@ const setupEvents = () => {
       const isGameActive = game && !game.classList.contains('panel--hidden');
 
       if (isGameActive) {
-        const buttons = Array.from(document.querySelectorAll('[data-option]'));
-        if (['1', '2', '3'].includes(key)) {
-          const idx = parseInt(key, 10) - 1;
-          if (buttons[idx] && !buttons[idx].disabled) {
-            event.preventDefault();
-            handleAnswer(buttons[idx].dataset.option);
-            return;
+        const spotButtons = Array.from(document.querySelectorAll('[data-spot-word]'));
+        if (spotButtons.length > 0) {
+          if (/^[1-9]$/.test(key)) {
+            const idx = parseInt(key, 10) - 1;
+            if (spotButtons[idx] && !spotButtons[idx].disabled) {
+              event.preventDefault();
+              handleSpotAnswer(idx);
+              return;
+            }
           }
-        } else if (['a', 'b', 'c', 'A', 'B', 'C'].includes(key)) {
-          const map = { a: 0, b: 1, c: 2 };
-          const idx = map[key.toLowerCase()];
-          if (buttons[idx] && !buttons[idx].disabled) {
-            event.preventDefault();
-            handleAnswer(buttons[idx].dataset.option);
-            return;
+        } else {
+          const buttons = Array.from(document.querySelectorAll('[data-option]')).filter(
+            (button) => !button.classList.contains('panel--hidden')
+          );
+          if (['1', '2', '3'].includes(key)) {
+            const idx = parseInt(key, 10) - 1;
+            if (buttons[idx] && !buttons[idx].disabled) {
+              event.preventDefault();
+              handleAnswer(buttons[idx].dataset.option);
+              return;
+            }
+          } else if (['a', 'b', 'c', 'A', 'B', 'C'].includes(key)) {
+            const map = { a: 0, b: 1, c: 2 };
+            const idx = map[key.toLowerCase()];
+            if (buttons[idx] && !buttons[idx].disabled) {
+              event.preventDefault();
+              handleAnswer(buttons[idx].dataset.option);
+              return;
+            }
           }
         }
       }
@@ -722,7 +950,7 @@ export const init = () => {
   const welcomeModal = document.getElementById('welcome-modal');
   if (state.currentIndex > 0) {
     buildActiveQuestions(state.currentLevel);
-    if (state.currentIndex < activeQuestions.length) {
+    if (state.currentIndex < activeRound.questions.length) {
       welcomeModal?.classList.remove('modal--visible');
       welcomeModal?.setAttribute('inert', '');
       welcomeModal?.setAttribute('aria-hidden', 'true');

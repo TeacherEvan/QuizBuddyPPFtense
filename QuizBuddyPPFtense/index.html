@@ -26,8 +26,9 @@
         <div class="modal__panel">
           <h1 id="welcome-title" class="modal__title">Welcome to QuizBuddy</h1>
           <p class="modal__text">
-            Practice tense recognition across Easy, Medium, and Advanced levels. Read each sentence and select the
-            missing word that correctly completes it.
+            Practice tense recognition across Easy, Medium, and Advanced levels in three modes: Classic (fill the
+            blank), Spot the Mistake (tap the word that is wrong), and Which Word? (pick the correct word in a two-word
+            duel).
           </p>
           <button id="start-btn" class="btn btn--primary" type="button">Start Learning</button>
           <footer class="modal__footer">Credit: Teacher Evan</footer>
@@ -44,6 +45,16 @@
 
       <section id="level-select" class="panel panel--hidden" aria-label="Level selection">
         <h2 class="panel__title">Select a Level</h2>
+
+        <div class="filter-group filter-group--mode">
+          <span class="filter-group__label" id="mode-group-label">Mode:</span>
+          <div class="filter-group__chips" role="group" aria-labelledby="mode-group-label">
+            <button class="btn btn--chip btn--chip-active" type="button" data-game-mode="classic">Classic</button>
+            <button class="btn btn--chip" type="button" data-game-mode="spot">🕵️ Spot the Mistake</button>
+            <button class="btn btn--chip" type="button" data-game-mode="word">✍️ Which Word?</button>
+          </div>
+        </div>
+
         <div class="panel__actions">
           <button class="btn btn--level" type="button" data-level="easy">Easy</button>
           <button class="btn btn--level" type="button" data-level="medium">Medium</button>
@@ -132,6 +143,12 @@
               aria-label="Answer option 3"
             ></button>
           </div>
+          <div
+            id="spot-words"
+            class="game__words panel--hidden"
+            role="group"
+            aria-label="Choose the word that makes the sentence wrong"
+          ></div>
           <div id="explanation-container" class="game__explanation-container panel--hidden" aria-live="polite">
             <p id="explanation-text" class="game__explanation"></p>
           </div>

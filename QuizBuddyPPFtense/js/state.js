@@ -21,6 +21,8 @@ const defaultBestStreaks = {
 const LEVELS = ['easy', 'medium', 'advance'];
 const VALID_CATEGORIES = ['all', 'past', 'present', 'future'];
 const VALID_THEMES = ['neo', '8bit'];
+const GAME_MODES = ['classic', 'spot', 'word'];
+export const SPEED_RUN_SECONDS = 60;
 
 const state = {
   currentLevel: 'easy',
@@ -29,12 +31,13 @@ const state = {
   bestStreak: 0,
   bestStreaks: { ...defaultBestStreaks },
   speedRunActive: false,
-  speedRunTimeLeft: 60,
+  speedRunTimeLeft: SPEED_RUN_SECONDS,
   speedRunScore: 0,
   scores: { ...defaultScores },
   progress: { ...defaultProgress },
   mistakes: [],
   reviewMode: false,
+  gameMode: 'classic',
   activeCategoryFilter: 'all',
   highContrast: false,
   soundTheme: 'neo',
@@ -44,24 +47,45 @@ const state = {
 const isNonNegInt = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 0;
 
 const normalizeMistake = (m) => {
+  if (!m || typeof m.sentence !== 'string' || !m.sentence.trim()) {
+    return null;
+  }
+  const mode = GAME_MODES.includes(m.mode) ? m.mode : 'classic';
+  const base = {
+    id: typeof m.id === 'string' && m.id ? m.id : `q_${Date.now()}`,
+    mode,
+    sentence: m.sentence,
+    level: LEVELS.includes(m.level) ? m.level : 'easy',
+    tenseCategory: VALID_CATEGORIES.includes(m.tenseCategory) ? m.tenseCategory : 'present',
+    explanation: typeof m.explanation === 'string' ? m.explanation : ''
+  };
+
+  if (mode === 'spot') {
+    if (typeof m.wrongWord !== 'string' || !m.wrongWord.trim()) return null;
+    if (typeof m.correction !== 'string' || !m.correction.trim()) return null;
+    return {
+      ...base,
+      options: [],
+      correct: m.correction,
+      wrongWord: m.wrongWord,
+      correction: m.correction,
+      fixedSentence: typeof m.fixedSentence === 'string' ? m.fixedSentence : ''
+    };
+  }
+
   if (
-    !m ||
-    typeof m.sentence !== 'string' ||
     !Array.isArray(m.options) ||
     m.options.length < 1 ||
     typeof m.correct !== 'string' ||
-    !m.correct.trim()
+    !m.correct.trim() ||
+    !m.options.map(String).includes(m.correct)
   ) {
     return null;
   }
   return {
-    id: typeof m.id === 'string' && m.id ? m.id : `q_${Date.now()}`,
-    sentence: m.sentence,
+    ...base,
     options: m.options.map(String),
-    correct: m.correct,
-    level: LEVELS.includes(m.level) ? m.level : 'easy',
-    tenseCategory: VALID_CATEGORIES.includes(m.tenseCategory) ? m.tenseCategory : 'present',
-    explanation: typeof m.explanation === 'string' ? m.explanation : ''
+    correct: m.correct
   };
 };
 
@@ -106,6 +130,7 @@ const safeParse = (rawValue) => {
       const soundTheme = VALID_THEMES.includes(parsed.soundTheme) ? parsed.soundTheme : 'neo';
       const volume =
         typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1 ? parsed.volume : 0.8;
+      const gameMode = GAME_MODES.includes(parsed.gameMode) ? parsed.gameMode : 'classic';
 
       return {
         scores: {
@@ -118,6 +143,7 @@ const safeParse = (rawValue) => {
         progress,
         currentLevel,
         mistakes,
+        gameMode,
         activeCategoryFilter,
         highContrast,
         soundTheme,
@@ -134,11 +160,38 @@ const safeParse = (rawValue) => {
     progress: { ...defaultProgress },
     currentLevel: 'easy',
     mistakes: [],
+    gameMode: 'classic',
     activeCategoryFilter: 'all',
     highContrast: false,
     soundTheme: 'neo',
     volume: 0.8
   };
+};
+
+/**
+ * Reset every in-memory key to a fresh profile. Used when storage is empty
+ * or unreadable and by `resetScores()`. Keeping this in one place stops a
+ * stale key (e.g. `bestStreaks` or a running speed-run flag) from surviving
+ * a storage clear.
+ */
+const applyDefaults = () => {
+  state.scores = { ...defaultScores };
+  state.progress = { ...defaultProgress };
+  state.bestStreaks = { ...defaultBestStreaks };
+  state.currentLevel = 'easy';
+  state.currentIndex = 0;
+  state.currentStreak = 0;
+  state.bestStreak = 0;
+  state.speedRunActive = false;
+  state.speedRunTimeLeft = SPEED_RUN_SECONDS;
+  state.speedRunScore = 0;
+  state.mistakes = [];
+  state.reviewMode = false;
+  state.gameMode = 'classic';
+  state.activeCategoryFilter = 'all';
+  state.highContrast = false;
+  state.soundTheme = 'neo';
+  state.volume = 0.8;
 };
 
 export const loadScores = () => {
@@ -149,18 +202,7 @@ export const loadScores = () => {
     // storage full / disabled (private mode or sandbox) — scores stay in memory
   }
   if (!stored) {
-    state.scores = { ...defaultScores };
-    state.progress = { ...defaultProgress };
-    state.currentLevel = 'easy';
-    state.currentIndex = 0;
-    state.currentStreak = 0;
-    state.bestStreak = 0;
-    state.mistakes = [];
-    state.reviewMode = false;
-    state.activeCategoryFilter = 'all';
-    state.highContrast = false;
-    state.soundTheme = 'neo';
-    state.volume = 0.8;
+    applyDefaults();
     return state.scores;
   }
 
@@ -175,6 +217,7 @@ export const loadScores = () => {
   state.bestStreak = parsed.bestStreak;
   state.mistakes = parsed.mistakes;
   state.reviewMode = false;
+  state.gameMode = parsed.gameMode;
   state.activeCategoryFilter = parsed.activeCategoryFilter;
   state.highContrast = parsed.highContrast;
   state.soundTheme = parsed.soundTheme;
@@ -182,7 +225,7 @@ export const loadScores = () => {
   return state.scores;
 };
 
-export const saveScores = () => {
+const saveScores = () => {
   const payload = JSON.stringify({
     scores: state.scores,
     bestStreak: state.bestStreak,
@@ -190,6 +233,7 @@ export const saveScores = () => {
     progress: state.progress,
     currentLevel: state.currentLevel,
     mistakes: state.mistakes,
+    gameMode: state.gameMode,
     activeCategoryFilter: state.activeCategoryFilter,
     highContrast: state.highContrast,
     soundTheme: state.soundTheme,
@@ -215,6 +259,7 @@ export const getState = () => ({
   progress: { ...state.progress },
   mistakes: [...state.mistakes],
   reviewMode: state.reviewMode,
+  gameMode: state.gameMode,
   activeCategoryFilter: state.activeCategoryFilter,
   highContrast: state.highContrast,
   soundTheme: state.soundTheme,
@@ -284,7 +329,7 @@ export const resetStreak = () => {
 
 export const startSpeedRun = () => {
   state.speedRunActive = true;
-  state.speedRunTimeLeft = 60;
+  state.speedRunTimeLeft = SPEED_RUN_SECONDS;
   state.speedRunScore = 0;
   state.currentStreak = 0;
   state.currentIndex = 0;
@@ -307,28 +352,34 @@ export const stopSpeedRun = () => {
 
 export const recordMistake = (question) => {
   if (!question || typeof question.sentence !== 'string') return;
-  const options = Array.isArray(question.options) ? [...question.options] : [];
+  const mode = GAME_MODES.includes(question.mode) ? question.mode : 'classic';
   const normalized = normalizeMistake({
     id: question.id,
+    mode,
     sentence: question.sentence,
-    options,
+    options: Array.isArray(question.options) ? [...question.options] : [],
     correct: question.correct || '',
+    wrongWord: question.wrongWord,
+    correction: question.correction,
+    fixedSentence: question.fixedSentence,
     level: question.level || state.currentLevel,
     tenseCategory: question.tenseCategory || 'present',
     explanation: question.explanation || ''
   });
   if (!normalized) return;
 
-  const exists = state.mistakes.some((m) => m.sentence === normalized.sentence);
+  const exists = state.mistakes.some((m) => m.sentence === normalized.sentence && (m.mode || 'classic') === mode);
   if (!exists) {
     state.mistakes.push(normalized);
     saveScores();
   }
 };
 
-export const resolveMistake = (sentence) => {
+export const resolveMistake = (sentence, mode = null) => {
   const initialLen = state.mistakes.length;
-  state.mistakes = state.mistakes.filter((m) => m.sentence !== sentence);
+  state.mistakes = state.mistakes.filter(
+    (m) => m.sentence !== sentence || (mode !== null && (m.mode || 'classic') !== mode)
+  );
   if (state.mistakes.length !== initialLen) {
     saveScores();
   }
@@ -351,6 +402,13 @@ export const exitReviewMode = () => {
 export const setCategoryFilter = (category) => {
   if (!VALID_CATEGORIES.includes(category)) return;
   state.activeCategoryFilter = category;
+  state.currentIndex = 0;
+  saveScores();
+};
+
+export const setGameMode = (mode) => {
+  if (!GAME_MODES.includes(mode)) return;
+  state.gameMode = mode;
   state.currentIndex = 0;
   saveScores();
 };
@@ -386,10 +444,11 @@ export const resetScores = () => {
   state.bestStreak = 0;
   state.currentIndex = 0;
   state.speedRunActive = false;
-  state.speedRunTimeLeft = 60;
+  state.speedRunTimeLeft = SPEED_RUN_SECONDS;
   state.speedRunScore = 0;
   state.mistakes = [];
   state.reviewMode = false;
+  state.gameMode = 'classic';
   state.activeCategoryFilter = 'all';
   saveScores();
 };

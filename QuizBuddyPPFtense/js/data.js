@@ -816,3 +816,593 @@ export const QUESTIONS = [
     explanation: 'Future Perfect Continuous: emphasizes an ongoing action leading up to a specific future moment.'
   }
 ];
+
+/**
+ * Spot the Mistake pool.
+ *
+ * Each item shows a sentence that contains exactly one incorrect word.
+ * `wrongWord` is a standalone token of `sentence` (appears once), and
+ * `fixedSentence` is the sentence with that token replaced by `correction`.
+ * `tenseCategory` describes the tense of the corrected sentence.
+ */
+export const SPOT_MISTAKE_QUESTIONS = [
+  {
+    id: 'sm_1',
+    level: 'easy',
+    sentence: 'She go to school every day.',
+    wrongWord: 'go',
+    correction: 'goes',
+    fixedSentence: 'She goes to school every day.',
+    tenseCategory: 'present',
+    explanation: 'Simple Present: with he, she or it the verb takes -s — “she goes”, not “she go”.'
+  },
+  {
+    id: 'sm_2',
+    level: 'easy',
+    sentence: 'He play football on Sundays.',
+    wrongWord: 'play',
+    correction: 'plays',
+    fixedSentence: 'He plays football on Sundays.',
+    tenseCategory: 'present',
+    explanation: 'Simple Present: third-person singular subjects (he, she, it) add -s to the verb.'
+  },
+  {
+    id: 'sm_3',
+    level: 'easy',
+    sentence: 'They was happy at the party.',
+    wrongWord: 'was',
+    correction: 'were',
+    fixedSentence: 'They were happy at the party.',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: the plural subject “they” takes “were”; “was” belongs to I, he, she or it.'
+  },
+  {
+    id: 'sm_4',
+    level: 'easy',
+    sentence: 'I seen the movie yesterday.',
+    wrongWord: 'seen',
+    correction: 'saw',
+    fixedSentence: 'I saw the movie yesterday.',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: the past tense of “see” is “saw”; “seen” needs a helper such as “have seen”.'
+  },
+  {
+    id: 'sm_5',
+    level: 'easy',
+    sentence: 'We will goes to the beach tomorrow.',
+    wrongWord: 'goes',
+    correction: 'go',
+    fixedSentence: 'We will go to the beach tomorrow.',
+    tenseCategory: 'future',
+    explanation: 'Future Tense: after “will” use the base verb — “will go”, never “will goes”.'
+  },
+  {
+    id: 'sm_6',
+    level: 'easy',
+    sentence: 'The cat sleep on the sofa every afternoon.',
+    wrongWord: 'sleep',
+    correction: 'sleeps',
+    fixedSentence: 'The cat sleeps on the sofa every afternoon.',
+    tenseCategory: 'present',
+    explanation: 'Simple Present: a singular subject (“the cat”) takes the -s form “sleeps”.'
+  },
+  {
+    id: 'sm_7',
+    level: 'easy',
+    sentence: 'My brother arrive late this morning.',
+    wrongWord: 'arrive',
+    correction: 'arrived',
+    fixedSentence: 'My brother arrived late this morning.',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: “this morning” is finished time, so use the past form “arrived”.'
+  },
+  {
+    id: 'sm_8',
+    level: 'easy',
+    sentence: 'The train will leaves at noon.',
+    wrongWord: 'leaves',
+    correction: 'leave',
+    fixedSentence: 'The train will leave at noon.',
+    tenseCategory: 'future',
+    explanation: 'Future Tense: “will” is followed by the base form — “will leave”.'
+  },
+  {
+    id: 'sm_9',
+    level: 'easy',
+    sentence: 'I am go to the shop now.',
+    wrongWord: 'go',
+    correction: 'going',
+    fixedSentence: 'I am going to the shop now.',
+    tenseCategory: 'present',
+    explanation: 'Present Continuous: “am” needs the -ing form — “I am going”.'
+  },
+  {
+    id: 'sm_10',
+    level: 'easy',
+    sentence: "He don't like broccoli.",
+    wrongWord: "don't",
+    correction: "doesn't",
+    fixedSentence: "He doesn't like broccoli.",
+    tenseCategory: 'present',
+    explanation: 'Simple Present: third-person singular uses “doesn’t”, not “don’t”.'
+  },
+  {
+    id: 'sm_11',
+    level: 'easy',
+    sentence: 'She will calls you later.',
+    wrongWord: 'calls',
+    correction: 'call',
+    fixedSentence: 'She will call you later.',
+    tenseCategory: 'future',
+    explanation: 'Future Tense: the modal “will” takes the base verb “call”.'
+  },
+  {
+    id: 'sm_12',
+    level: 'easy',
+    sentence: 'We did not went to the park.',
+    wrongWord: 'went',
+    correction: 'go',
+    fixedSentence: 'We did not go to the park.',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: after “did not” use the base verb — “did not go”.'
+  },
+  {
+    id: 'sm_13',
+    level: 'medium',
+    sentence: 'She has went to the market.',
+    wrongWord: 'went',
+    correction: 'gone',
+    fixedSentence: 'She has gone to the market.',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect: “has” + past participle — “has gone”, not “has went”.'
+  },
+  {
+    id: 'sm_14',
+    level: 'medium',
+    sentence: 'I have saw that film before.',
+    wrongWord: 'saw',
+    correction: 'seen',
+    fixedSentence: 'I have seen that film before.',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect: “have” + past participle — “have seen”.'
+  },
+  {
+    id: 'sm_15',
+    level: 'medium',
+    sentence: 'They was watching TV when I called.',
+    wrongWord: 'was',
+    correction: 'were',
+    fixedSentence: 'They were watching TV when I called.',
+    tenseCategory: 'past',
+    explanation: 'Past Continuous: the plural subject “they” takes “were watching”.'
+  },
+  {
+    id: 'sm_16',
+    level: 'medium',
+    sentence: 'He have finished his homework already.',
+    wrongWord: 'have',
+    correction: 'has',
+    fixedSentence: 'He has finished his homework already.',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect: a third-person singular subject takes “has finished”.'
+  },
+  {
+    id: 'sm_17',
+    level: 'medium',
+    sentence: 'We has been living here since 2019.',
+    wrongWord: 'has',
+    correction: 'have',
+    fixedSentence: 'We have been living here since 2019.',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect Continuous: “we” takes “have been living”.'
+  },
+  {
+    id: 'sm_18',
+    level: 'medium',
+    sentence: 'By the time we arrived, the train has left.',
+    wrongWord: 'has',
+    correction: 'had',
+    fixedSentence: 'By the time we arrived, the train had left.',
+    tenseCategory: 'past',
+    explanation: 'Past Perfect: an action finished before another past action takes “had left”.'
+  },
+  {
+    id: 'sm_19',
+    level: 'medium',
+    sentence: 'She is write a letter right now.',
+    wrongWord: 'write',
+    correction: 'writing',
+    fixedSentence: 'She is writing a letter right now.',
+    tenseCategory: 'present',
+    explanation: 'Present Continuous: “is” + the -ing form — “is writing”.'
+  },
+  {
+    id: 'sm_20',
+    level: 'medium',
+    sentence: 'I will have finish the report by Friday.',
+    wrongWord: 'finish',
+    correction: 'finished',
+    fixedSentence: 'I will have finished the report by Friday.',
+    tenseCategory: 'future',
+    explanation: 'Future Perfect: “will have” + past participle — “will have finished”.'
+  },
+  {
+    id: 'sm_21',
+    level: 'medium',
+    sentence: 'She was cook dinner when the phone rang.',
+    wrongWord: 'cook',
+    correction: 'cooking',
+    fixedSentence: 'She was cooking dinner when the phone rang.',
+    tenseCategory: 'past',
+    explanation: 'Past Continuous: “was” + the -ing form — “was cooking”.'
+  },
+  {
+    id: 'sm_22',
+    level: 'medium',
+    sentence: 'This time next week, I will be fly to Paris.',
+    wrongWord: 'fly',
+    correction: 'flying',
+    fixedSentence: 'This time next week, I will be flying to Paris.',
+    tenseCategory: 'future',
+    explanation: 'Future Continuous: “will be” + the -ing form — “will be flying”.'
+  },
+  {
+    id: 'sm_23',
+    level: 'advance',
+    sentence: 'By next June, she will have been work here for five years.',
+    wrongWord: 'work',
+    correction: 'working',
+    fixedSentence: 'By next June, she will have been working here for five years.',
+    tenseCategory: 'future',
+    explanation: 'Future Perfect Continuous: “will have been” + the -ing form — “will have been working”.'
+  },
+  {
+    id: 'sm_24',
+    level: 'advance',
+    sentence: 'If she revises tonight, she will passes the test tomorrow.',
+    wrongWord: 'passes',
+    correction: 'pass',
+    fixedSentence: 'If she revises tonight, she will pass the test tomorrow.',
+    tenseCategory: 'future',
+    explanation: 'First Conditional: the main clause uses “will” + base verb — “will pass”.'
+  },
+  {
+    id: 'sm_25',
+    level: 'advance',
+    sentence: 'She has been prepare for the exam all week.',
+    wrongWord: 'prepare',
+    correction: 'preparing',
+    fixedSentence: 'She has been preparing for the exam all week.',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect Continuous: “has been” + the -ing form — “has been preparing”.'
+  },
+  {
+    id: 'sm_26',
+    level: 'advance',
+    sentence: 'Had I known earlier, I would bought the tickets.',
+    wrongWord: 'bought',
+    correction: 'have bought',
+    fixedSentence: 'Had I known earlier, I would have bought the tickets.',
+    tenseCategory: 'past',
+    explanation: 'Third Conditional: “would have” + past participle — “would have bought”.'
+  },
+  {
+    id: 'sm_27',
+    level: 'advance',
+    sentence: 'He wishes he has studied harder last year.',
+    wrongWord: 'has',
+    correction: 'had',
+    fixedSentence: 'He wishes he had studied harder last year.',
+    tenseCategory: 'past',
+    explanation: 'Past Perfect after “wishes”: regret about the past uses “he wishes he had studied”.'
+  },
+  {
+    id: 'sm_28',
+    level: 'advance',
+    sentence: 'By the time they arrive, we will have wait for three hours.',
+    wrongWord: 'wait',
+    correction: 'waited',
+    fixedSentence: 'By the time they arrive, we will have waited for three hours.',
+    tenseCategory: 'future',
+    explanation: 'Future Perfect: “will have” + past participle — “will have waited”.'
+  },
+  {
+    id: 'sm_29',
+    level: 'advance',
+    sentence: 'The report has been write by the manager.',
+    wrongWord: 'write',
+    correction: 'written',
+    fixedSentence: 'The report has been written by the manager.',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect Passive: “has been” + past participle — “has been written”.'
+  },
+  {
+    id: 'sm_30',
+    level: 'advance',
+    sentence: 'They had been wait for two hours before the bus arrived.',
+    wrongWord: 'wait',
+    correction: 'waiting',
+    fixedSentence: 'They had been waiting for two hours before the bus arrived.',
+    tenseCategory: 'past',
+    explanation: 'Past Perfect Continuous: “had been” + the -ing form — “had been waiting”.'
+  }
+];
+
+/**
+ * Which Word is Correct pool — a two-word duel for commonly confused forms.
+ * Every item has exactly two unique `options` and `correct` is one of them.
+ */
+export const WHICH_WORD_QUESTIONS = [
+  {
+    id: 'ww_1',
+    level: 'easy',
+    sentence: 'I ___ a new bike yesterday.',
+    options: ['buy', 'bought'],
+    correct: 'bought',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: “yesterday” calls for the past form “bought” (buy → bought).'
+  },
+  {
+    id: 'ww_2',
+    level: 'easy',
+    sentence: 'She ___ to school every day.',
+    options: ['go', 'goes'],
+    correct: 'goes',
+    tenseCategory: 'present',
+    explanation: 'Simple Present: “she” takes the -s form “goes”.'
+  },
+  {
+    id: 'ww_3',
+    level: 'easy',
+    sentence: 'They ___ happy at the party last night.',
+    options: ['was', 'were'],
+    correct: 'were',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: the plural subject “they” takes “were”.'
+  },
+  {
+    id: 'ww_4',
+    level: 'easy',
+    sentence: 'We ___ visit grandma next weekend.',
+    options: ['will', 'would'],
+    correct: 'will',
+    tenseCategory: 'future',
+    explanation: 'Future Tense: “next weekend” is a real future plan, so use “will”.'
+  },
+  {
+    id: 'ww_5',
+    level: 'easy',
+    sentence: 'My cousin ___ football on Sundays.',
+    options: ['play', 'plays'],
+    correct: 'plays',
+    tenseCategory: 'present',
+    explanation: 'Simple Present: “he” takes the -s form “plays”.'
+  },
+  {
+    id: 'ww_6',
+    level: 'easy',
+    sentence: 'I ___ my homework two hours ago.',
+    options: ['finish', 'finished'],
+    correct: 'finished',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: “two hours ago” needs the past form “finished”.'
+  },
+  {
+    id: 'ww_7',
+    level: 'easy',
+    sentence: 'The cat ___ on the sofa right now.',
+    options: ['sleeps', 'is sleeping'],
+    correct: 'is sleeping',
+    tenseCategory: 'present',
+    explanation: 'Present Continuous: “right now” signals an action happening at this moment.'
+  },
+  {
+    id: 'ww_8',
+    level: 'easy',
+    sentence: 'Look! The baby ___.',
+    options: ['smiles', 'is smiling'],
+    correct: 'is smiling',
+    tenseCategory: 'present',
+    explanation: 'Present Continuous: “Look!” introduces an action happening now.'
+  },
+  {
+    id: 'ww_9',
+    level: 'easy',
+    sentence: 'We ___ to the zoo tomorrow.',
+    options: ['went', 'are going'],
+    correct: 'are going',
+    tenseCategory: 'future',
+    explanation: 'Present Continuous for Future: a planned arrangement for “tomorrow” uses “are going”.'
+  },
+  {
+    id: 'ww_10',
+    level: 'easy',
+    sentence: 'She ___ her keys yesterday.',
+    options: ['loses', 'lost'],
+    correct: 'lost',
+    tenseCategory: 'past',
+    explanation: 'Simple Past: “yesterday” takes the past form “lost”.'
+  },
+  {
+    id: 'ww_11',
+    level: 'easy',
+    sentence: 'I ___ swim when I was five.',
+    options: ['can', 'could'],
+    correct: 'could',
+    tenseCategory: 'past',
+    explanation: 'Past Ability: “could” describes an ability you had in the past.'
+  },
+  {
+    id: 'ww_12',
+    level: 'easy',
+    sentence: 'He ___ not like spinach.',
+    options: ['do', 'does'],
+    correct: 'does',
+    tenseCategory: 'present',
+    explanation: 'Simple Present: third-person singular negatives use “does not”.'
+  },
+  {
+    id: 'ww_13',
+    level: 'medium',
+    sentence: 'She ___ her homework already.',
+    options: ['finished', 'has finished'],
+    correct: 'has finished',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect: “already” with a present result takes “has finished”.'
+  },
+  {
+    id: 'ww_14',
+    level: 'medium',
+    sentence: 'I ___ in this city since 2019.',
+    options: ['live', 'have lived'],
+    correct: 'have lived',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect: “since 2019” marks a state that started in the past and continues now.'
+  },
+  {
+    id: 'ww_15',
+    level: 'medium',
+    sentence: 'They ___ TV when I called them.',
+    options: ['watched', 'were watching'],
+    correct: 'were watching',
+    tenseCategory: 'past',
+    explanation: 'Past Continuous: an action in progress when another past action happened uses “were watching”.'
+  },
+  {
+    id: 'ww_16',
+    level: 'medium',
+    sentence: 'By the time we arrived, the train ___.',
+    options: ['left', 'had left'],
+    correct: 'had left',
+    tenseCategory: 'past',
+    explanation: 'Past Perfect: the train left before we arrived, so use “had left”.'
+  },
+  {
+    id: 'ww_17',
+    level: 'medium',
+    sentence: 'He ___ for three hours when the guests arrived.',
+    options: ['prepared', 'had been preparing'],
+    correct: 'had been preparing',
+    tenseCategory: 'past',
+    explanation: 'Past Perfect Continuous: an ongoing activity up to a past moment uses “had been preparing”.'
+  },
+  {
+    id: 'ww_18',
+    level: 'medium',
+    sentence: 'This time next week, I ___ to Paris.',
+    options: ['fly', 'will be flying'],
+    correct: 'will be flying',
+    tenseCategory: 'future',
+    explanation: 'Future Continuous: an action in progress at a specific future time uses “will be flying”.'
+  },
+  {
+    id: 'ww_19',
+    level: 'medium',
+    sentence: 'I ___ this book twice this year.',
+    options: ['read', 'have read'],
+    correct: 'have read',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect: “this year” is unfinished time, so use “have read” for experience up to now.'
+  },
+  {
+    id: 'ww_20',
+    level: 'medium',
+    sentence: 'She ___ here since 8 a.m.',
+    options: ['waits', 'has been waiting'],
+    correct: 'has been waiting',
+    tenseCategory: 'present',
+    explanation:
+      'Present Perfect Continuous: an action that started at 8 a.m. and is still going uses “has been waiting”.'
+  },
+  {
+    id: 'ww_21',
+    level: 'medium',
+    sentence: 'If it rains, we ___ at home.',
+    options: ['stay', 'will stay'],
+    correct: 'will stay',
+    tenseCategory: 'future',
+    explanation: 'First Conditional: the main clause uses “will” + base verb — “will stay”.'
+  },
+  {
+    id: 'ww_22',
+    level: 'medium',
+    sentence: 'He said he ___ tired.',
+    options: ['is', 'was'],
+    correct: 'was',
+    tenseCategory: 'past',
+    explanation: 'Reported Speech: after “he said”, the present “is” backshifts to “was”.'
+  },
+  {
+    id: 'ww_23',
+    level: 'advance',
+    sentence: 'By next June, she ___ here for five years.',
+    options: ['will have been working', 'will be working'],
+    correct: 'will have been working',
+    tenseCategory: 'future',
+    explanation: 'Future Perfect Continuous: duration up to a future point uses “will have been working”.'
+  },
+  {
+    id: 'ww_24',
+    level: 'advance',
+    sentence: 'Had I known earlier, I ___ the tickets.',
+    options: ['would buy', 'would have bought'],
+    correct: 'would have bought',
+    tenseCategory: 'past',
+    explanation: 'Third Conditional: “would have” + past participle for an unreal past result.'
+  },
+  {
+    id: 'ww_25',
+    level: 'advance',
+    sentence: 'If she revises tonight, she ___ the test tomorrow.',
+    options: ['passes', 'will pass'],
+    correct: 'will pass',
+    tenseCategory: 'future',
+    explanation: 'First Conditional: use “will pass” in the main clause, not the present “passes”.'
+  },
+  {
+    id: 'ww_26',
+    level: 'advance',
+    sentence: 'She ___ for the exam all week.',
+    options: ['has been preparing', 'prepares'],
+    correct: 'has been preparing',
+    tenseCategory: 'present',
+    explanation: 'Present Perfect Continuous: “all week” shows an ongoing activity continuing to now.'
+  },
+  {
+    id: 'ww_27',
+    level: 'advance',
+    sentence: 'The report ___ by the manager yesterday.',
+    options: ['was written', 'has been written'],
+    correct: 'was written',
+    tenseCategory: 'past',
+    explanation: 'Past Simple Passive: “yesterday” needs “was written”, not the present perfect.'
+  },
+  {
+    id: 'ww_28',
+    level: 'advance',
+    sentence: 'He wishes he ___ harder last year.',
+    options: ['studied', 'had studied'],
+    correct: 'had studied',
+    tenseCategory: 'past',
+    explanation: 'Past Perfect after “wishes”: regret about the past uses “had studied”.'
+  },
+  {
+    id: 'ww_29',
+    level: 'advance',
+    sentence: 'Neither the teacher nor the students ___ the answer.',
+    options: ['knows', 'know'],
+    correct: 'know',
+    tenseCategory: 'present',
+    explanation:
+      'Subject–Verb Agreement: with “neither … nor”, the verb agrees with the nearer subject “students” — “know”.'
+  },
+  {
+    id: 'ww_30',
+    level: 'advance',
+    sentence: 'By the time you arrive, we ___ for three hours.',
+    options: ['will have been waiting', 'will be waiting'],
+    correct: 'will have been waiting',
+    tenseCategory: 'future',
+    explanation: 'Future Perfect Continuous: duration up to a future moment uses “will have been waiting”.'
+  }
+];

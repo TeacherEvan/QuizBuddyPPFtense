@@ -13,10 +13,14 @@ import {
   startReviewMode,
   exitReviewMode,
   setCategoryFilter,
+  setGameMode,
+  startSpeedRun,
+  stopSpeedRun,
   setHighContrast,
   toggleHighContrast,
   setSoundTheme,
-  setVolume
+  setVolume,
+  SPEED_RUN_SECONDS
 } from './state.js';
 
 describe('state management', () => {
@@ -257,5 +261,126 @@ describe('mistake tracking, review mode, categories and accessibility state', ()
     expect(getState().volume).toBe(1);
     setVolume(-0.2);
     expect(getState().volume).toBe(0);
+  });
+});
+
+describe('game modes and mode-aware mistakes', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetScores();
+  });
+
+  it('defaults to classic mode and persists a valid mode change', () => {
+    expect(getState().gameMode).toBe('classic');
+
+    setGameMode('spot');
+    expect(getState().gameMode).toBe('spot');
+    setGameMode('word');
+    expect(getState().gameMode).toBe('word');
+
+    loadScores();
+    expect(getState().gameMode).toBe('word');
+
+    setGameMode('nonsense');
+    expect(getState().gameMode).toBe('word');
+  });
+
+  it('resetScores returns the game mode to classic', () => {
+    setGameMode('spot');
+    resetScores();
+    expect(getState().gameMode).toBe('classic');
+  });
+
+  it('records a spot mistake with its wrong word, correction and fixed sentence', () => {
+    const spot = {
+      id: 'sm_1',
+      mode: 'spot',
+      sentence: 'She go to school every day.',
+      wrongWord: 'go',
+      correction: 'goes',
+      fixedSentence: 'She goes to school every day.',
+      level: 'easy',
+      tenseCategory: 'present',
+      explanation: 'Simple Present: third-person singular adds -s.'
+    };
+
+    recordMistake(spot);
+    const [mistake] = getState().mistakes;
+    expect(mistake.mode).toBe('spot');
+    expect(mistake.wrongWord).toBe('go');
+    expect(mistake.correction).toBe('goes');
+    expect(mistake.fixedSentence).toBe('She goes to school every day.');
+    expect(mistake.options).toEqual([]);
+
+    loadScores();
+    expect(getState().mistakes).toHaveLength(1);
+    expect(getState().mistakes[0].mode).toBe('spot');
+  });
+
+  it('deduplicates mistakes per mode and scopes resolution to the mode', () => {
+    recordMistake({
+      id: 'ww_1',
+      mode: 'word',
+      sentence: 'I ___ a new bike yesterday.',
+      options: ['buy', 'bought'],
+      correct: 'bought'
+    });
+    recordMistake({
+      id: 'ww_1',
+      mode: 'word',
+      sentence: 'I ___ a new bike yesterday.',
+      options: ['buy', 'bought'],
+      correct: 'bought'
+    });
+    expect(getState().mistakes).toHaveLength(1);
+
+    resolveMistake('I ___ a new bike yesterday.', 'spot');
+    expect(getState().mistakes).toHaveLength(1);
+    resolveMistake('I ___ a new bike yesterday.', 'word');
+    expect(getState().mistakes).toHaveLength(0);
+  });
+
+  it('rejects a choice mistake whose correct answer is not one of its options', () => {
+    localStorage.setItem(
+      'quizbuddy_scores_v1',
+      JSON.stringify({
+        scores: { easy: 0, medium: 0, advance: 0 },
+        mistakes: [
+          { id: 'bad', sentence: 'Unanswerable', options: ['a', 'b'], correct: 'c' },
+          { id: 'good', sentence: 'Answerable', options: ['a', 'b'], correct: 'a' }
+        ]
+      })
+    );
+    expect(() => loadScores()).not.toThrow();
+    expect(getState().mistakes).toHaveLength(1);
+    expect(getState().mistakes[0].sentence).toBe('Answerable');
+  });
+
+  it('clears every in-memory key when storage is empty', () => {
+    setLevel('medium');
+    addPoint();
+    addPoint();
+    setGameMode('spot');
+    startSpeedRun();
+    expect(getState().bestStreaks.medium).toBe(2);
+    expect(getState().speedRunActive).toBe(true);
+
+    localStorage.clear();
+    loadScores();
+
+    const state = getState();
+    expect(state.bestStreaks).toEqual({ easy: 0, medium: 0, advance: 0 });
+    expect(state.bestStreak).toBe(0);
+    expect(state.speedRunActive).toBe(false);
+    expect(state.speedRunTimeLeft).toBe(SPEED_RUN_SECONDS);
+    expect(state.gameMode).toBe('classic');
+  });
+
+  it('keeps the speed-run length in one exported constant', () => {
+    expect(SPEED_RUN_SECONDS).toBe(60);
+    startSpeedRun();
+    expect(getState().speedRunTimeLeft).toBe(SPEED_RUN_SECONDS);
+    stopSpeedRun();
+    expect(getState().speedRunActive).toBe(false);
   });
 });

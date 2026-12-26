@@ -192,10 +192,10 @@ body.easter--chrono-warp::after {
   outline-offset: var(--focus-offset);
 }
 
-/* Remove the legacy default only where we supply our own ring. */
-.btn:focus:not(:focus-visible) {
-  outline: none;
-}
+/* The global :focus-visible ring above is the only focus indicator. Pointer
+   focus does not show it because browsers apply :focus-visible heuristics to
+   buttons; no separate outline reset is needed (and removing one keeps the
+   visual preflight gate clean). */
 
 /* ==========================================================================
    4. APP SHELL & PANELS
@@ -564,6 +564,12 @@ body.easter--chrono-warp::after {
   letter-spacing: 0.05em;
 }
 
+/* The mode selector sits directly under the panel title, so it needs less
+   breathing room than the tense filter that follows the level buttons. */
+.filter-group--mode {
+  margin-top: 0.25rem;
+}
+
 .filter-group__chips {
   display: flex;
   gap: 0.45rem;
@@ -814,6 +820,77 @@ body.easter--chrono-warp::after {
   padding: 0.78rem 0.9rem;
 }
 
+.btn--word {
+  --edge-offset: 3px;
+  --edge-color: rgba(127, 181, 255, 0.55);
+  --rest-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
+  --hover-shadow: 0 10px 20px rgba(127, 181, 255, 0.25);
+  --press-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --specular-alpha: 0.2;
+  min-height: var(--tap-min);
+  padding: 0.42rem 0.82rem;
+  border-radius: 12px;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--color-text);
+  font-size: clamp(1rem, 2.2vw, 1.16rem);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Spot-the-mistake word grid. Height is reserved for the longest sentence in
+   the pool (3 rows on phones, 2 on desktop) so the card never resizes between
+   questions. */
+.game__words {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  min-height: 7rem;
+}
+
+.btn--word:disabled {
+  opacity: 0.55;
+  filter: saturate(0.6);
+}
+
+.btn--word.btn--is-correct {
+  opacity: 1;
+  filter: none;
+  color: #052015;
+  border-color: rgba(57, 229, 148, 0.9);
+  background: linear-gradient(135deg, #4bf0a4 0%, #22b87c 100%);
+  box-shadow:
+    0 3px 0 #16714a,
+    0 10px 22px rgba(57, 229, 148, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.btn--word.btn--is-wrong {
+  opacity: 1;
+  filter: none;
+  color: #2a0410;
+  border-color: rgba(255, 99, 120, 0.9);
+  background: linear-gradient(135deg, #ff8fa0 0%, #ff6378 100%);
+  box-shadow:
+    0 3px 0 #8d2033,
+    0 10px 22px rgba(255, 99, 120, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.btn--word.btn--is-locked {
+  opacity: 0.55;
+  filter: saturate(0.6);
+}
+
+/* Duel layout: a two-option question fills the row with two wider buttons. */
+.game__actions--duel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 /* Tactile keycap hint for the keyboard shortcut. */
 .btn--answer::before {
   content: attr(data-key);
@@ -1033,6 +1110,10 @@ body.easter--chrono-warp::after {
     min-height: 26rem;
   }
 
+  .game__words {
+    min-height: 8.25rem;
+  }
+
   .game__explanation-container {
     min-height: 5.7rem;
   }
@@ -1083,6 +1164,10 @@ body.easter--chrono-warp::after {
     min-height: 5em;
   }
 
+  .game__words {
+    min-height: 9.75rem;
+  }
+
   .game__explanation-container {
     min-height: 8.5rem;
   }
@@ -1109,6 +1194,10 @@ body.easter--chrono-warp::after {
 
   .game__sentence {
     min-height: 6.5em;
+  }
+
+  .game__words {
+    min-height: 12.5rem;
   }
 
   .game__explanation-container {
@@ -1185,6 +1274,24 @@ body.theme-high-contrast .btn--answer.btn--is-correct {
 }
 
 body.theme-high-contrast .btn--answer.btn--is-wrong {
+  background: #ff3333;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+body.theme-high-contrast .btn--word {
+  background: #111111;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+body.theme-high-contrast .btn--word.btn--is-correct {
+  background: #00ff66;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+body.theme-high-contrast .btn--word.btn--is-wrong {
   background: #ff3333;
   color: #000000;
   border-color: #ffffff;
@@ -1318,5 +1425,81 @@ body.theme-high-contrast .modal {
   }
   100% {
     opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   13. OS CONTRAST PREFERENCES (WCAG 2.2 / plastic-surgery gate)
+   ========================================================================== */
+@media (prefers-contrast: more) {
+  :root {
+    --color-muted: #c7d6ee;
+    --edge-subtle: rgba(255, 255, 255, 0.4);
+    --edge-medium: rgba(255, 255, 255, 0.55);
+    --edge-strong: rgba(255, 255, 255, 0.75);
+  }
+
+  .panel,
+  .modal__panel {
+    background: #0a1428;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--edge-medium);
+  }
+
+  .btn--chip,
+  .btn--toolbar,
+  .btn--sound {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .btn--word {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  .game__explanation {
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .game__meta,
+  .level-stats {
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+}
+
+@media (forced-colors: active) {
+  .panel,
+  .modal__panel,
+  .game__card,
+  .game__meta,
+  .level-stats {
+    border: 2px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .btn {
+    border: 2px solid ButtonText;
+    box-shadow: none;
+  }
+
+  .btn--answer.btn--is-correct,
+  .btn--word.btn--is-correct {
+    border: 3px double ButtonText;
+  }
+
+  .btn--answer.btn--is-wrong,
+  .btn--word.btn--is-wrong {
+    border: 3px dashed ButtonText;
+  }
+
+  .btn--answer::before {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+
+  .game__burst {
+    display: none;
   }
 }

@@ -382,6 +382,181 @@ describe('App interactivity', () => {
     expect(explContainer.classList.contains('panel--hidden')).toBe(false);
     expect(document.getElementById('explanation-text').textContent).toContain('Grammar Insight');
   });
+
+  it('switches to Spot the Mistake mode via the mode chips and renders a word button per token', async () => {
+    const { SPOT_MISTAKE_QUESTIONS } = await import('./data.js');
+    const { getState } = await import('./state.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+
+    const spotChip = document.querySelector('[data-game-mode="spot"]');
+    spotChip.click();
+    expect(getState().gameMode).toBe('spot');
+    expect(spotChip.classList.contains('btn--chip-active')).toBe(true);
+
+    document.querySelector('[data-level="easy"]').click();
+
+    const wordButtons = Array.from(document.querySelectorAll('[data-spot-word]'));
+    const rendered = wordButtons.map((button) => button.textContent).join(' ');
+    expect(SPOT_MISTAKE_QUESTIONS.map((q) => q.sentence)).toContain(rendered);
+    expect(document.getElementById('sentence').textContent).toContain('Tap the word');
+    expect(document.querySelector('.game__actions').classList.contains('panel--hidden')).toBe(true);
+    expect(document.querySelectorAll('[data-option]:not(.panel--hidden)').length).toBe(0);
+  });
+
+  it('Spot the Mistake awards a point when the wrong word is tapped and reveals the fix', async () => {
+    const { SPOT_MISTAKE_QUESTIONS } = await import('./data.js');
+    const { getState } = await import('./state.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+    document.querySelector('[data-game-mode="spot"]').click();
+    document.querySelector('[data-level="easy"]').click();
+
+    const wrongButton = findSpotWrongButton(SPOT_MISTAKE_QUESTIONS);
+    wrongButton.click();
+
+    expect(getState().scores.easy).toBe(1);
+    expect(document.getElementById('feedback').textContent).toContain('Correct!');
+    expect(document.getElementById('feedback').textContent).toContain('should be');
+    expect(document.getElementById('explanation-text').textContent).toContain('Fix:');
+    expect(wrongButton.classList.contains('btn--is-correct')).toBe(true);
+    vi.runAllTimers();
+  });
+
+  it('Spot the Mistake records a mistake when a correct word is tapped', async () => {
+    const { SPOT_MISTAKE_QUESTIONS } = await import('./data.js');
+    const { getState } = await import('./state.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+    document.querySelector('[data-game-mode="spot"]').click();
+    document.querySelector('[data-level="easy"]').click();
+
+    const wrongButton = findSpotWrongButton(SPOT_MISTAKE_QUESTIONS);
+    const innocentButton = Array.from(document.querySelectorAll('[data-spot-word]')).find(
+      (button) => button !== wrongButton
+    );
+    innocentButton.click();
+
+    expect(document.getElementById('feedback').textContent).toContain('Not quite');
+    const { mistakes } = getState();
+    expect(mistakes).toHaveLength(1);
+    expect(mistakes[0].mode).toBe('spot');
+    expect(mistakes[0].wrongWord).toBeTruthy();
+    expect(wrongButton.classList.contains('btn--is-correct')).toBe(true);
+    expect(innocentButton.classList.contains('btn--is-wrong')).toBe(true);
+    vi.runAllTimers();
+  });
+
+  it('Spot the Mistake answers with a number key matching the word position', async () => {
+    const { SPOT_MISTAKE_QUESTIONS } = await import('./data.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+    document.querySelector('[data-game-mode="spot"]').click();
+    document.querySelector('[data-level="easy"]').click();
+
+    const wrongButton = findSpotWrongButton(SPOT_MISTAKE_QUESTIONS);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: String(Number(wrongButton.dataset.spotWord) + 1) }));
+    expect(document.getElementById('feedback').textContent).toContain('Correct!');
+    vi.runAllTimers();
+  });
+
+  it('Which Word mode renders exactly two options and awards the correct word', async () => {
+    const { WHICH_WORD_QUESTIONS } = await import('./data.js');
+    const { getState } = await import('./state.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+    document.querySelector('[data-game-mode="word"]').click();
+    document.querySelector('[data-level="easy"]').click();
+
+    const visible = visibleOptions();
+    expect(visible).toHaveLength(2);
+    expect(document.querySelector('.game__actions').classList.contains('game__actions--duel')).toBe(true);
+
+    const sentence = document.getElementById('sentence').textContent;
+    const question = WHICH_WORD_QUESTIONS.find((q) => q.sentence === sentence);
+    visible.find((button) => button.textContent === question.correct).click();
+
+    expect(getState().scores.easy).toBe(1);
+    expect(document.getElementById('feedback').textContent).toContain('is the right word');
+    expect(document.getElementById('explanation-container').classList.contains('panel--hidden')).toBe(false);
+    vi.runAllTimers();
+  });
+
+  it('Which Word mode records a mistake and reveals the right word on a wrong pick', async () => {
+    const { WHICH_WORD_QUESTIONS } = await import('./data.js');
+    const { getState } = await import('./state.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+    document.querySelector('[data-game-mode="word"]').click();
+    document.querySelector('[data-level="medium"]').click();
+
+    const sentence = document.getElementById('sentence').textContent;
+    const question = WHICH_WORD_QUESTIONS.find((q) => q.sentence === sentence);
+    const visible = visibleOptions();
+    visible.find((button) => button.textContent !== question.correct).click();
+
+    expect(document.getElementById('feedback').textContent).toContain(question.correct);
+    expect(getState().mistakes).toHaveLength(1);
+    expect(getState().mistakes[0].mode).toBe('word');
+    vi.runAllTimers();
+  });
+
+  it('replays a recorded Spot mistake as a word grid in Review Mistakes', async () => {
+    const { SPOT_MISTAKE_QUESTIONS } = await import('./data.js');
+    const { getState, recordMistake } = await import('./state.js');
+    await loadApp();
+
+    recordMistake({ ...SPOT_MISTAKE_QUESTIONS[0], mode: 'spot' });
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+
+    const reviewBtn = document.getElementById('review-mistakes-btn');
+    expect(document.getElementById('mistakes-count').textContent).toBe('1');
+    reviewBtn.click();
+    expect(getState().reviewMode).toBe(true);
+
+    const wordButtons = Array.from(document.querySelectorAll('[data-spot-word]'));
+    expect(wordButtons.map((button) => button.textContent).join(' ')).toBe(SPOT_MISTAKE_QUESTIONS[0].sentence);
+
+    const wrongIndex = SPOT_MISTAKE_QUESTIONS[0].sentence
+      .split(/\s+/)
+      .findIndex((token) => stripToken(token) === SPOT_MISTAKE_QUESTIONS[0].wrongWord.toLowerCase());
+    wordButtons[wrongIndex].click();
+
+    expect(getState().mistakes).toHaveLength(0);
+    expect(document.getElementById('feedback').textContent).toContain('Correct!');
+    vi.runAllTimers();
+  });
+
+  it('runs a Speed Run in the selected game mode', async () => {
+    const { getState } = await import('./state.js');
+    await loadApp();
+
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    document.getElementById('start-btn').click();
+    document.querySelector('[data-game-mode="spot"]').click();
+    document.getElementById('speedrun-btn').click();
+
+    expect(getState().speedRunActive).toBe(true);
+    expect(document.querySelectorAll('[data-spot-word]').length).toBeGreaterThan(0);
+
+    vi.advanceTimersByTime(60000);
+    expect(getState().speedRunActive).toBe(false);
+    expect(document.getElementById('sentence').textContent).toContain('Speed Run Complete');
+  });
 });
 
 // Answer the question currently on screen with its correct option.
@@ -412,3 +587,20 @@ const readSentenceOrder = (QUESTIONS, level) => {
   }
   return order;
 };
+
+const stripToken = (token) => token.replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '').toLowerCase();
+
+// Find the Spot-the-Mistake word button that holds the error in the
+// currently rendered sentence.
+const findSpotWrongButton = (SPOT_MISTAKE_QUESTIONS) => {
+  const wordButtons = Array.from(document.querySelectorAll('[data-spot-word]'));
+  const sentence = wordButtons.map((button) => button.textContent).join(' ');
+  const question = SPOT_MISTAKE_QUESTIONS.find((q) => q.sentence === sentence);
+  const wrongIndex = sentence.split(/\s+/).findIndex((token) => stripToken(token) === question.wrongWord.toLowerCase());
+  return wordButtons[wrongIndex];
+};
+
+const visibleOptions = () =>
+  Array.from(document.querySelectorAll('[data-option]')).filter(
+    (button) => !button.classList.contains('panel--hidden')
+  );
