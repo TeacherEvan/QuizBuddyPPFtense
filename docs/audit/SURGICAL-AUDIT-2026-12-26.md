@@ -214,3 +214,27 @@ const modeOf = (q) => q.mode || 'classic';
 >
 > **Prompt [P2-01/02] (`js/app.js`):**
 > "Scope edits to `QuizBuddyPPFtense/js/app.js`. Replace the two parallel module arrays with one `activeRound` object and split `setupEvents()` into small wiring helpers composed by a 15-line root. Preserve every existing DOM id, data attribute and listener semantics; re-run `npm run verify`."
+
+---
+
+## 6. Remediation Ledger (2026-12-26 feature release)
+
+Recorded after the Spot the Mistake / Which Word? release; verification was a
+full local gate run (`npm run verify` — format, lint, 71/71 tests),
+`preflight_visual_lint.py --fail-on high --strict` (100/100, 0 defects), and a
+Chromium pass at 780 px and 390 px (desktop + emulated phone).
+
+| Finding | Status | Evidence |
+| :--- | :--- | :--- |
+| **P1-01** SW cache version | **FIXED** | `sw.js` cache name `quizbuddy-cache-v4-b70dc23d`; `js/sw.test.js` recomputes the sha256 digest of every precached asset and fails when it drifts. |
+| **P2-01** `setupEvents()` God block | **OPEN (deferred)** | Mode-chip + word-grid wiring added inside the existing block; the 15-line-root split remains queued. |
+| **P2-02** Round split-brain | **FIXED** | `app.js` now uses one `activeRound = { questions, optionOrder }`; `optionOrderFor()` replaces the silent `|| [0,1,2]` fallback. |
+| **P3-01** Contrast/forced-colors | **FIXED** | `css/style.css` §13 adds `prefers-contrast: more` and `forced-colors: active`; visually emulated in Chromium (backdrop `none`, 2 px panel border). |
+| **P3-02** Empty-storage reset | **FIXED** | `applyDefaults()` in `state.js` resets every key, incl. `bestStreaks`, `speedRunActive`, `gameMode`; regression test in `state.test.js`. |
+| **P3-03** Mistake validator gap | **FIXED** | `normalizeMistake` now requires `options.includes(correct)` for choice modes and spot-field validation for spot mode; poisoned-payload test added. |
+| **P3-04** Magic numbers | **FIXED** | `SPEED_RUN_SECONDS = 60` exported from `state.js`; streak tiers named in `app.js`. |
+| **P3-05** README drift | **FIXED** | README documents modes, 150-question split, pool schemas, `audio.js`/`sw.test.js`. |
+| **P3-06** Dead `saveScores` export | **FIXED** | `saveScores` is module-private again (dead_export_sweep: 0 dead value exports). |
+| **P3-07** Redundant focus reset | **FIXED** | Removed `.btn:focus:not(:focus-visible)`; the global `:focus-visible` ring is the single indicator. |
+| **New** HUD lag after answering | **FIXED** | `finalizeAnswer()` calls `updateHud()` so `Score`/`Streak`/mistake badge update in the same frame as the feedback line. |
+| **New** Spot / Which Word modes | **SHIPPED** | 30 spot + 30 word items (12/10/8 per pool, every tense category per level); mode chips, mode-aware renderer, 2-option duel grid, word-grid tap targets (44 px), keyboard 1–9, review-mode replay per mode, Speed Run honours the selected mode. |
