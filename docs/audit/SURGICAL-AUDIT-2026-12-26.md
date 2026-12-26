@@ -227,7 +227,7 @@ Chromium pass at 780 px and 390 px (desktop + emulated phone).
 | Finding | Status | Evidence |
 | :--- | :--- | :--- |
 | **P1-01** SW cache version | **FIXED** | `sw.js` cache name `quizbuddy-cache-v4-b70dc23d`; `js/sw.test.js` recomputes the sha256 digest of every precached asset and fails when it drifts. |
-| **P2-01** `setupEvents()` God block | **OPEN (deferred)** | Mode-chip + word-grid wiring added inside the existing block; the 15-line-root split remains queued. |
+| **P2-01** `setupEvents()` God block | **FIXED (§7)** | Closed the same day — §7: 24-line composition root + 12 `wire*()` helpers. |
 | **P2-02** Round split-brain | **FIXED** | `app.js` now uses one `activeRound = { questions, optionOrder }`; `optionOrderFor()` replaces the silent `|| [0,1,2]` fallback. |
 | **P3-01** Contrast/forced-colors | **FIXED** | `css/style.css` §13 adds `prefers-contrast: more` and `forced-colors: active`; visually emulated in Chromium (backdrop `none`, 2 px panel border). |
 | **P3-02** Empty-storage reset | **FIXED** | `applyDefaults()` in `state.js` resets every key, incl. `bestStreaks`, `speedRunActive`, `gameMode`; regression test in `state.test.js`. |
